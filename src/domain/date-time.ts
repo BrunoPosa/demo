@@ -87,6 +87,12 @@ export function formatShortDate(date: IsoDate): string {
   return `${SHORT_WEEKDAY[weekdayOf(date)]} ${day} ${SHORT_MONTH[month - 1]}`
 }
 
+/** Finnish day-and-month format with weekday, "Thu 10.12." */
+export function formatDayMonth(date: IsoDate): string {
+  const [, month, day] = date.split('-').map(Number)
+  return `${SHORT_WEEKDAY[weekdayOf(date)]} ${day}.${month}.`
+}
+
 /** Finnish numeric format "10.12.2026". */
 export function formatFinnishDate(date: IsoDate): string {
   const [year, month, day] = date.split('-').map(Number)

@@ -1,11 +1,16 @@
 import { createContext, useContext } from 'react'
 import type { Preferences } from '@/data/repository'
-import type { Database } from '@/domain/model'
+import type { CommandResult } from '@/domain/commands/recovery'
+import type { CommandContext, Database } from '@/domain/model'
+
+export type Command = (db: Database, ctx: CommandContext) => CommandResult
 
 export type AppState = {
   db: Database
   preferences: Preferences
   updatePreferences: (changes: Partial<Preferences>) => void
+  /** Runs a domain command; on success the new database is shown and saved once. */
+  runCommand: (command: Command) => CommandResult
 }
 
 export const AppStateContext = createContext<AppState | null>(null)

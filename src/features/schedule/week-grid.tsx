@@ -1,5 +1,5 @@
 import { Building2 } from 'lucide-react'
-import { SHORT_WEEKDAY, weekdayOf, type IsoDate } from '@/domain/date-time'
+import { formatDayMonth, weekdayOf, type IsoDate } from '@/domain/date-time'
 import { AREA_LABEL, employeeName } from '@/domain/model'
 import { cn } from '@/lib/utils'
 import { AppointmentBlock } from './appointment-block'
@@ -9,12 +9,6 @@ import type { ScheduleDay, WeekSchedule } from './week-schedule'
 function isWeekend(date: IsoDate): boolean {
   const weekday = weekdayOf(date)
   return weekday === 'sat' || weekday === 'sun'
-}
-
-/** Finnish day-and-month style, "10.12." */
-function dayMonth(date: IsoDate): string {
-  const [, month, day] = date.split('-').map(Number)
-  return `${day}.${month}.`
 }
 
 function DayCell({ day, highlightedAppointmentId }: { day: ScheduleDay; highlightedAppointmentId?: string }) {
@@ -73,9 +67,7 @@ export function WeekGrid({ schedule, highlightedAppointmentId }: { schedule: Wee
                 scope="col"
                 className={cn('border-r border-b px-2 py-2 text-left align-top font-medium', isWeekend(date) ? 'bg-muted text-muted-foreground' : 'bg-white')}
               >
-                <span className="block">
-                  {SHORT_WEEKDAY[weekdayOf(date)]} <span className="tabular-nums">{dayMonth(date)}</span>
-                </span>
+                <span className="block tabular-nums">{formatDayMonth(date)}</span>
                 {unresolvedCount > 0 && ' '}
                 {unresolvedCount > 0 && (
                   <span className="mt-1 inline-block rounded bg-red-600 px-1.5 py-0.5 text-[0.7rem] font-bold text-white">
