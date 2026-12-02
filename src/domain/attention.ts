@@ -1,9 +1,9 @@
 import { appointmentState, approvedChangesFor, originalAssignment, type AppointmentState } from './appointment-state'
-import { compareDateTime, toMinutes, type ClockTime, type IsoDate } from './date-time'
+import { replacementLink } from './commands/recovery'
+import { compareDateTime, type ClockTime, type IsoDate } from './date-time'
 import { absenceLabel, appointmentContext, nameOf } from './lookups'
 import type { Appointment, Database } from './model'
-import { absenceOverlaps } from './scheduling/constraints'
-import { appointmentEndMin } from './scheduling/working-time'
+import { absenceDuringAppointment } from './scheduling/constraints'
 
 export type AttentionKind = 'unresolved' | 'absent_assignee' | 'override'
 
@@ -14,6 +14,7 @@ export type AttentionItem = {
   kind: AttentionKind
   title: string
   explanation: string
+  canFindReplacement: boolean
 }
 
 /** States that need the supervisor; the order is the rail's priority within a day. */
@@ -40,13 +41,9 @@ function unresolvedExplanation(db: Database, appointment: Appointment): string {
 }
 
 function absentAssigneeExplanation(db: Database, appointment: Appointment): string {
-  const startMin = toMinutes(appointment.start)
-  const endMin = appointmentEndMin(appointment)
   return appointment.assignedEmployeeIds
     .flatMap((employeeId) => {
-      const absence = db.absences.find(
-        (candidate) => candidate.employeeId === employeeId && absenceOverlaps(candidate, appointment.date, startMin, endMin),
-      )
+      const absence = absenceDuringAppointment(db, employeeId, appointment)
       return absence ? [`Assigned to ${nameOf(db, employeeId)}, who is absent (${absenceLabel(absence)}).`] : []
     })
     .join(' ')
@@ -78,6 +75,7 @@ export function attentionFor(db: Database, appointment: Appointment): AttentionI
     kind,
     title: `${customerName} · ${appointment.start}–${end}`,
     explanation: EXPLAIN[kind](db, appointment),
+    canFindReplacement: replacementLink(db, appointment) !== undefined,
   }
 }
 

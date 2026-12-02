@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { createSeedDatabase, DEMO_NOW, SUPERVISOR_NAME } from '@/data/seed'
 import { appointmentState, originalAssignment } from '../appointment-state'
-import type { CommandContext, Database } from '../model'
+import type { Absence, CommandContext, Database } from '../model'
 import { deleteCustomer, deleteEmployee } from './delete'
-import { activeDraft, approveRecovery, discardRecovery, planForRecovery, reportAbsence, updateDraft, type CommandResult } from './recovery'
+import {
+  activeDraft,
+  approveRecovery,
+  discardRecovery,
+  planForRecovery,
+  replacementLink,
+  reportAbsence,
+  startReplacement,
+  updateDraft,
+  type CommandResult,
+} from './recovery'
 
 const ctx: CommandContext = { now: DEMO_NOW, user: { name: SUPERVISOR_NAME } }
 
@@ -187,6 +197,121 @@ describe('approveRecovery', () => {
     const approved = expectOk(approveRecovery(db, { recoveryId }, ctx)).db
     expect(approved.notifications[0]).toMatchObject({ recipientType: 'customer', status: 'failed' })
     expect(approved.notifications[0].message).toMatch(/\(Not sent: no contact details on file\.\)$/)
+  })
+})
+
+function appointmentById(db: Database, appointmentId: string) {
+  const appointment = db.appointments.find((candidate) => candidate.id === appointmentId)
+  if (!appointment) throw new Error(appointmentId)
+  return appointment
+}
+
+function approvedVille() {
+  const { db, recoveryId = '' } = reportVille()
+  const approved = expectOk(approveRecovery(db, { recoveryId }, ctx)).db
+  return { db: approved, windowJobId: approved.scheduleChanges[0].appointmentId }
+}
+
+describe('Find replacement', () => {
+  it('starts a follow-up recovery for the unresolved Wednesday window job only', () => {
+    const { db, windowJobId } = approvedVille()
+    expect(replacementLink(db, appointmentById(db, windowJobId))).toEqual({ absenceId: 'AB-002', parentRecoveryId: 'R-001' })
+
+    const { db: started, recoveryId } = expectOk(startReplacement(db, { appointmentId: windowJobId }, ctx))
+    const followUp = activeDraft(started)
+    expect(recoveryId).toBe('R-002')
+    expect(followUp).toMatchObject({
+      id: 'R-002',
+      absenceId: 'AB-002',
+      parentRecoveryId: 'R-001',
+      appointmentIds: [windowJobId],
+      status: 'draft',
+      decisions: {},
+      snapshot: { absentEmployeeName: 'Ville Lindholm', absenceLabel: 'Sick leave, Wed 9 Dec' },
+      createdAt: DEMO_NOW,
+    })
+    expect(followUp?.events.map((event) => [event.kind, event.text])).toEqual([
+      ['replacement_started', 'Find replacement started for Anu Hyvönen Wed 9 Dec, follow-up to R-001'],
+      ['recommendations_generated', 'Recommendations generated: 0 proposed, 1 unresolved'],
+    ])
+  })
+
+  it('refuses while another draft is active', () => {
+    const { db, windowJobId } = approvedVille()
+    const withDraft = reportAnna(db).db
+    expect(startReplacement(withDraft, { appointmentId: windowJobId }, ctx)).toEqual({
+      ok: false,
+      error: 'Finish or discard the current recovery draft first.',
+    })
+  })
+
+  it('has nothing to recover for an approved override or an untouched appointment', () => {
+    const { db, recoveryId = '' } = reportAnna()
+    const [, customerB] = activeDraft(db)?.appointmentIds ?? []
+    const overridden = expectOk(updateDraft(db, { recoveryId, appointmentId: customerB, decision: { kind: 'override', employeeId: 'E-04', reason: 'Laura agreed to stay late' } }, ctx)).db
+    const approved = expectOk(approveRecovery(overridden, { recoveryId }, ctx)).db
+    expect(replacementLink(approved, appointmentById(approved, customerB))).toBeUndefined()
+    expect(startReplacement(approved, { appointmentId: customerB }, ctx)).toEqual({ ok: false, error: 'This appointment has no absence to recover from.' })
+    const seed = createSeedDatabase()
+    expect(replacementLink(seed, seed.appointments[0])).toBeUndefined()
+  })
+
+  it('recovers an absent assignee after the original draft was discarded', () => {
+    const { db, recoveryId = '' } = reportAnna()
+    const [customerA] = activeDraft(db)?.appointmentIds ?? []
+    const discarded = expectOk(discardRecovery(db, { recoveryId }, ctx)).db
+    expect(replacementLink(discarded, appointmentById(discarded, customerA))).toEqual({ absenceId: 'AB-002', parentRecoveryId: 'R-001' })
+
+    const started = expectOk(startReplacement(discarded, { appointmentId: customerA }, ctx)).db
+    const followUp = activeDraft(started)
+    expect(followUp?.appointmentIds).toEqual([customerA])
+    expect(followUp?.events[0].text).toBe('Find replacement started for Hannele Rantanen Thu 10 Dec, follow-up to R-001')
+    expect(followUp && planForRecovery(started, followUp)?.items).toEqual([expect.objectContaining({ kind: 'assigned', employeeId: 'E-02' })])
+  })
+
+  it('links an absent assignee with no recovery behind it to the absence alone', () => {
+    const seed = createSeedDatabase()
+    const absence: Absence = { id: 'AB-900', employeeId: 'E-01', startDate: '2026-12-10', endDate: '2026-12-10', reason: 'sick_leave', status: 'reported', createdBy: SUPERVISOR_NAME, createdAt: DEMO_NOW }
+    const db: Database = { ...seed, absences: [...seed.absences, absence] }
+    const customerA = db.appointments.find((appointment) => appointment.date === '2026-12-10' && appointment.start === '08:30')
+    if (!customerA) throw new Error('No Thursday 08:30 job')
+
+    expect(replacementLink(db, customerA)).toEqual({ absenceId: 'AB-900' })
+    const followUp = activeDraft(expectOk(startReplacement(db, { appointmentId: customerA.id }, ctx)).db)
+    expect(followUp?.parentRecoveryId).toBeUndefined()
+    expect(followUp?.events[0].text).toBe('Find replacement started for Hannele Rantanen Thu 10 Dec, for Anna Virtanen’s absence')
+  })
+
+  it('does not tell the absent cleaner twice when a follow-up assigns a cleaner', () => {
+    const { db, windowJobId } = approvedVille()
+    const { db: started, recoveryId = '' } = expectOk(startReplacement(db, { appointmentId: windowJobId }, ctx))
+    const overridden = expectOk(
+      updateDraft(started, { recoveryId, appointmentId: windowJobId, decision: { kind: 'override', employeeId: 'E-02', reason: 'Mika trained on windows last week' } }, ctx),
+    ).db
+    const approved = expectOk(approveRecovery(overridden, { recoveryId }, ctx)).db
+    const followUpNotifications = approved.notifications.filter((notification) => notification.recoveryId === recoveryId)
+
+    expect(appointmentById(approved, windowJobId).assignedEmployeeIds).toEqual(['E-02'])
+    expect(followUpNotifications.map((notification) => [notification.recipientType, notification.recipientName, notification.status])).toEqual([
+      ['customer', 'Anu Hyvönen', 'simulated_sent'],
+      ['new_cleaner', 'Mika Korhonen', 'simulated_sent'],
+      ['absent_cleaner', 'Ville Lindholm', 'not_applicable'],
+    ])
+    expect(followUpNotifications[0].message).toContain('will now be done by Mika Korhonen.')
+    expect(followUpNotifications[0].message).not.toContain('instead of')
+    expect(followUpNotifications[2].message).toContain('already told')
+  })
+
+  it('does not message anyone again when a follow-up stays unresolved', () => {
+    const { db, windowJobId } = approvedVille()
+    const { db: started, recoveryId = '' } = expectOk(startReplacement(db, { appointmentId: windowJobId }, ctx))
+    const approved = expectOk(approveRecovery(started, { recoveryId }, ctx)).db
+    const followUpNotifications = approved.notifications.filter((notification) => notification.recoveryId === recoveryId)
+
+    expect(followUpNotifications.map((notification) => [notification.recipientType, notification.status])).toEqual([
+      ['customer', 'not_applicable'],
+      ['absent_cleaner', 'not_applicable'],
+    ])
   })
 })
 

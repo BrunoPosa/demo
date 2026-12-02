@@ -149,6 +149,7 @@ export type RecoveryDecision =
 
 export type RecoveryEventKind =
   | 'absence_registered'
+  | 'replacement_started'
   | 'appointments_identified'
   | 'recommendations_generated'
   | 'decision'

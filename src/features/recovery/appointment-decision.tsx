@@ -66,7 +66,9 @@ export function AppointmentDecision({ recoveryId, appointment, item, candidates 
           </p>
         </div>
         <p className="text-sm">
-          Assigned to {appointment.assignedEmployeeIds.map((id) => nameOf(db, id)).join(' and ')}
+          {appointment.assignedEmployeeIds.length > 0
+            ? `Assigned to ${appointment.assignedEmployeeIds.map((id) => nameOf(db, id)).join(' and ')}`
+            : 'Unassigned'}
           <span className="font-semibold"> · {presentation.label}</span>
         </p>
       </div>

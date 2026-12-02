@@ -12,6 +12,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { appointmentState } from '@/domain/appointment-state'
 import { activeDraft, discardRecovery, planForRecovery } from '@/domain/commands/recovery'
 import { compareDateTime, formatDayMonth, type IsoDate } from '@/domain/date-time'
 import type { Appointment, Database, Recovery } from '@/domain/model'
@@ -61,6 +62,7 @@ function DraftRecovery({ recovery, onDraftClosed }: { recovery: Recovery; onDraf
   const plan = useMemo(() => planForRecovery(db, recovery), [db, recovery])
   const appointmentCount = days.reduce((count, day) => count + day.appointments.length, 0)
   const { absentEmployeeName, absenceLabel } = recovery.snapshot
+  const isEveryAppointmentUnresolved = days.every((day) => day.appointments.every((appointment) => appointmentState(appointment, db) === 'unresolved'))
   const wasDiscarded = useRef(false)
 
   function discard() {
@@ -73,14 +75,22 @@ function DraftRecovery({ recovery, onDraftClosed }: { recovery: Recovery; onDraf
         <div className="flex flex-col gap-1.5">
           <p className="text-sm text-muted-foreground">
             Recovery <span className="font-mono text-foreground">{recovery.id}</span> · Draft
+            {recovery.parentRecoveryId && (
+              <>
+                {' '}
+                · Follow-up to <span className="font-mono text-foreground">{recovery.parentRecoveryId}</span>
+              </>
+            )}
           </p>
           <h2 className="font-heading text-2xl font-bold">
             {absentEmployeeName} <span className="font-semibold text-muted-foreground">· {absenceLabel}</span>
           </h2>
           <p>
             {appointmentCount} affected appointment{appointmentCount === 1 ? '' : 's'} over {days.length} day
-            {days.length === 1 ? '' : 's'}. They stay assigned to {absentEmployeeName} and show as conflicts in the schedule
-            until a recovery is approved.
+            {days.length === 1 ? '' : 's'}.{' '}
+            {isEveryAppointmentUnresolved
+              ? 'They stay unresolved in the schedule until a recovery is approved.'
+              : `They stay assigned to ${absentEmployeeName} and show as conflicts in the schedule until a recovery is approved.`}
           </p>
         </div>
         <AlertDialog>

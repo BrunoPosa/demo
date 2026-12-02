@@ -77,6 +77,14 @@ export function absenceOverlaps(absence: Absence, date: IsoDate, startMin: numbe
   return epochMinutes(date, startMin) < absenceEnd && absenceStart < epochMinutes(date, endMin)
 }
 
+export function absenceDuringAppointment(db: Database, employeeId: string, appointment: Appointment): Absence | undefined {
+  return db.absences.find(
+    (absence) =>
+      absence.employeeId === employeeId &&
+      absenceOverlaps(absence, appointment.date, toMinutes(appointment.start), appointmentEndMin(appointment)),
+  )
+}
+
 export function isAbsentDuring(db: Database, employeeId: string, date: IsoDate, startMin: number, endMin: number): boolean {
   return db.absences.some(
     (absence) => absence.employeeId === employeeId && absenceOverlaps(absence, date, startMin, endMin),

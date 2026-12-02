@@ -10,7 +10,12 @@ import { ScheduleLegend } from './schedule-legend'
 import { WeekGrid } from './week-grid'
 import { buildWeekSchedule } from './week-schedule'
 
-export function ScheduleView({ attentionItems }: { attentionItems: AttentionItem[] }) {
+type ScheduleViewProps = {
+  attentionItems: AttentionItem[]
+  onFindReplacement: (item: AttentionItem) => void
+}
+
+export function ScheduleView({ attentionItems, onFindReplacement }: ScheduleViewProps) {
   const { db, preferences, updatePreferences } = useAppState()
   const weekStart = SEEDED_WEEK_STARTS.find((seeded) => seeded === preferences.weekStart) ?? DEMO_WEEK_START
   const weekIndex = SEEDED_WEEK_STARTS.indexOf(weekStart)
@@ -69,6 +74,7 @@ export function ScheduleView({ attentionItems }: { attentionItems: AttentionItem
           isOpen={isRailOpen}
           onOpenChange={(isOpen) => updatePreferences({ isAttentionRailOpen: isOpen })}
           onShowInSchedule={showInSchedule}
+          onFindReplacement={onFindReplacement}
         />
       </div>
     </div>
