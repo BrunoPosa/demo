@@ -72,7 +72,7 @@ Required tooling and scripts are defined in `TECHNICAL_SPEC.md` and `brief.md` �
 - `npm run test:e2e` — Playwright, Chromium only.
 - `npm run tests` — run **both** suites sequentially and return a non-zero exit code if either fails; do not silently skip a suite.
 - `npm run typecheck` — TypeScript checks.
-- `npm run lint` — ESLint.
+- `npm run lint` — oxlint (config in `.oxlintrc.json`; warnings fail).
 - `npm run build` — production build.
 - `npm run verify` — full tests, typecheck, lint and production build.
 

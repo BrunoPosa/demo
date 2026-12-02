@@ -325,7 +325,7 @@ Employees and Customers are read-only lists with Delete as their only action. Se
   "test:e2e": "playwright test",
   "tests": "node scripts/run-tests.mjs",
   "typecheck": "tsc -b",
-  "lint": "eslint .",
+  "lint": "oxlint --deny-warnings",
   "build": "tsc -b && vite build",
   "verify": "npm run tests && npm run typecheck && npm run lint && npm run build"
 }

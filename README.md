@@ -22,7 +22,7 @@ npx playwright install chromium   # one time, for the browser tests
 | `npm run test:e2e` | Run Playwright tests in Chromium (starts Vite on port 5180) |
 | `npm run tests` | Run both suites in order, always both, and exit non-zero if either fails |
 | `npm run typecheck` | Type-check the app, configs and tests with `tsc -b` |
-| `npm run lint` | Run ESLint |
+| `npm run lint` | Run oxlint (warnings fail) |
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run verify` | `tests`, `typecheck`, `lint` and `build` in sequence |
 | `npm run preview` | Serve the production build locally |

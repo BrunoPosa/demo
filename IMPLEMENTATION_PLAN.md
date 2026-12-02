@@ -28,7 +28,7 @@ This is the delivery roadmap, not a second product brief. The requirements and f
 
 - Scaffold Vite React TypeScript in the repository root without deleting `brief.md`.
 - Set up Tailwind CSS and shadcn/ui using the current Vite-compatible instructions.
-- Configure strict TypeScript and ESLint.
+- Configure strict TypeScript and oxlint.
 - Add Vitest, React Testing Library and Playwright (Chromium).
 - Add the required npm scripts, including a test runner that always attempts both test suites.
 - Add a minimal app shell with the Vuoro name and the three top-level navigation destinations.
@@ -195,7 +195,7 @@ Update this table after each completed milestone. Do not mark checks as passed w
 | Milestone | Status | Commit | Evidence / notes |
 |---|---|---|---|
 | 0. Repository reconnaissance | Done | `05fa23c` | Repo had no commits; the four docs were committed unchanged (sha256 verified) on `feat/demo`, and local `main` was created at the same commit. `origin` (GitHub, SSH) is empty; nothing pushed yet. Node 24.18.0, npm 11.16.0. `gh` not logged in. Vercel MCP (team `demo-7115`, no projects) and Vercel CLI (team `poop-b1c7`) use different accounts. |
-| 1. Vite application foundation | Done | `18772b9`…`f14fc2f` | Clean `npm ci` + `npm run verify` exit 0 (3 unit, 2 e2e tests; typecheck, lint, build → `dist/`). `run-tests.mjs` proven to run both suites and exit 1 when either fails. Deviations: create-vite 9.4 ships oxlint, so ESLint flat config was hand-written and TypeScript pinned to ~6.0 for typescript-eslint; shadcn v4 uses the `cn` package; Playwright dev server on port 5180. Browser-checked at 1440×900 and 390×844. |
+| 1. Vite application foundation | Done | `18772b9`…`f14fc2f` | Clean `npm ci` + `npm run verify` exit 0 (3 unit, 2 e2e tests; typecheck, lint, build → `dist/`). `run-tests.mjs` proven to run both suites and exit 1 when either fails. Later switched ESLint → oxlint and TypeScript 6 → 7 to match the current Vite template (lint 3.2 s → 0.6 s, `tsc -b` 4.6 s → 1.1 s); shadcn v4 uses the `cn` package; Playwright dev server on port 5180. Browser-checked at 1440×900 and 390×844. |
 | 2. Domain model, dates and seed | Not started | — | — |
 | 3. Scheduling primitives and constraints | Not started | — | — |
 | 4. Candidate ranking and planner | Not started | — | — |
