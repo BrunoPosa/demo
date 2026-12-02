@@ -140,7 +140,7 @@ export default function App() {
           {notice && <p className="mt-4 rounded-md border border-emerald-600/40 bg-emerald-50 px-3 py-2 text-emerald-950">{notice}</p>}
         </div>
         {activeView === 'schedule' && <ScheduleView attentionItems={items} />}
-        {activeView === 'recovery' && <RecoveryView onReportAbsence={() => openAbsenceForm()} onDiscarded={focusHeading} />}
+        {activeView === 'recovery' && <RecoveryView onReportAbsence={() => openAbsenceForm()} onDraftClosed={focusHeading} />}
       </main>
       <AbsenceDialog
         isOpen={absenceDialog.isOpen}

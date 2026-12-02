@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { useAppState } from '@/app/use-app-state'
 import {
   AlertDialog,
@@ -12,24 +12,28 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { appointmentState } from '@/domain/appointment-state'
-import { activeDraft, discardRecovery } from '@/domain/commands/recovery'
-import { compareDateTime, formatDayMonth, formatDuration, type IsoDate } from '@/domain/date-time'
-import { appointmentContext, nameOf } from '@/domain/lookups'
-import { AREA_LABEL, SERVICE_TYPE_LABEL, type Appointment, type Database, type Recovery } from '@/domain/model'
-import { STATE_PRESENTATION } from '@/features/schedule/state-presentation'
-import { cn } from '@/lib/utils'
+import { activeDraft, discardRecovery, planForRecovery } from '@/domain/commands/recovery'
+import { compareDateTime, formatDayMonth, type IsoDate } from '@/domain/date-time'
+import type { Appointment, Database, Recovery } from '@/domain/model'
+import type { RecoveryPlan } from '@/domain/scheduling/planner'
+import { AppointmentDecision } from './appointment-decision'
+import { ApprovalReview } from './approval-review'
+import { ChangeSummary } from './change-summary'
+import { RecoveryTimelineSection } from './recovery-timeline-section'
 
 type RecoveryViewProps = {
   onReportAbsence: () => void
-  onDiscarded: () => void
+  /** Called once a discarded or approved draft has left the screen, to move focus somewhere stable. */
+  onDraftClosed: () => void
 }
 
-export function RecoveryView({ onReportAbsence, onDiscarded }: RecoveryViewProps) {
+export function RecoveryView({ onReportAbsence, onDraftClosed }: RecoveryViewProps) {
   const { db } = useAppState()
   const draft = activeDraft(db)
+  const latestApproved = db.recoveries.findLast((recovery) => recovery.status === 'approved')
 
-  if (draft) return <DraftRecovery recovery={draft} onDiscarded={onDiscarded} />
+  if (draft) return <DraftRecovery recovery={draft} onDraftClosed={onDraftClosed} />
+  if (latestApproved) return <ChangeSummary recovery={latestApproved} />
   return (
     <div className="mt-8 rounded-lg border border-dashed px-6 py-12 text-center">
       <h2 className="font-heading text-xl font-bold">No active recovery</h2>
@@ -51,9 +55,10 @@ function affectedDays(db: Database, recovery: Recovery): { date: IsoDate; appoin
   return [...days].map(([date, dayAppointments]) => ({ date, appointments: dayAppointments }))
 }
 
-function DraftRecovery({ recovery, onDiscarded }: { recovery: Recovery; onDiscarded: () => void }) {
+function DraftRecovery({ recovery, onDraftClosed }: { recovery: Recovery; onDraftClosed: () => void }) {
   const { db, runCommand } = useAppState()
   const days = affectedDays(db, recovery)
+  const plan = useMemo(() => planForRecovery(db, recovery), [db, recovery])
   const appointmentCount = days.reduce((count, day) => count + day.appointments.length, 0)
   const { absentEmployeeName, absenceLabel } = recovery.snapshot
   const wasDiscarded = useRef(false)
@@ -86,7 +91,7 @@ function DraftRecovery({ recovery, onDiscarded }: { recovery: Recovery; onDiscar
             onCloseAutoFocus={(event) => {
               if (!wasDiscarded.current) return
               event.preventDefault()
-              onDiscarded()
+              onDraftClosed()
             }}
           >
             <AlertDialogHeader>
@@ -105,49 +110,48 @@ function DraftRecovery({ recovery, onDiscarded }: { recovery: Recovery; onDiscar
           </AlertDialogContent>
         </AlertDialog>
       </section>
-      <section className="flex flex-col gap-4">
-        <h3 className="font-heading text-lg font-bold">Affected appointments</h3>
-        {days.map((day) => (
-          <AffectedDay key={day.date} date={day.date} appointments={day.appointments} />
-        ))}
-      </section>
+      {plan ? (
+        <>
+          <RecoveryTimelineSection recovery={recovery} plan={plan} dates={days.map((day) => day.date)} />
+          <section className="flex flex-col gap-4">
+            <h3 className="font-heading text-lg font-bold">Affected appointments</h3>
+            {days.map((day) => (
+              <AffectedDay key={day.date} recoveryId={recovery.id} date={day.date} appointments={day.appointments} plan={plan} />
+            ))}
+          </section>
+          <ApprovalReview recovery={recovery} plan={plan} onApproved={onDraftClosed} />
+        </>
+      ) : (
+        <p role="alert" className="rounded-md border border-red-600 bg-red-50 px-4 py-3 text-red-950">
+          The absence for this recovery no longer exists. Discard the draft and report the absence again.
+        </p>
+      )}
     </div>
   )
 }
 
-function AffectedDay({ date, appointments }: { date: IsoDate; appointments: Appointment[] }) {
-  const { db } = useAppState()
+type AffectedDayProps = { recoveryId: string; date: IsoDate; appointments: Appointment[]; plan: RecoveryPlan }
+
+function AffectedDay({ recoveryId, date, appointments, plan }: AffectedDayProps) {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <h4 id={headingId} className="font-semibold tabular-nums">
         {formatDayMonth(date)}
       </h4>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-4">
         {appointments.map((appointment) => {
-          const { property, customerName, propertyLabel, end } = appointmentContext(db, appointment)
-          const presentation = STATE_PRESENTATION[appointmentState(appointment, db)]
+          const item = plan.items.find((candidate) => candidate.appointmentId === appointment.id)
+          const candidates = plan.candidates.find((entry) => entry.appointmentId === appointment.id)
+          if (!item || !candidates) return null
           return (
-            <li
+            <AppointmentDecision
               key={appointment.id}
-              className={cn('flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-md px-4 py-3', presentation.className)}
-            >
-              <p className="w-28 shrink-0 font-semibold tabular-nums">
-                {appointment.start}–{end}
-                <span className="block text-sm font-normal">{formatDuration(appointment.durationMin)}</span>
-              </p>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{customerName}</p>
-                <p className="text-sm">
-                  {propertyLabel}
-                  {property && ` · ${AREA_LABEL[property.area]}`} · {SERVICE_TYPE_LABEL[appointment.serviceType]}
-                </p>
-              </div>
-              <p className="text-sm">
-                Assigned to {appointment.assignedEmployeeIds.map((id) => nameOf(db, id)).join(' and ')}
-                <span className="font-semibold"> · {presentation.label}</span>
-              </p>
-            </li>
+              recoveryId={recoveryId}
+              appointment={appointment}
+              item={item}
+              candidates={candidates}
+            />
           )
         })}
       </ul>
