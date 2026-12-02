@@ -194,7 +194,7 @@ Update this table after each completed milestone. Do not mark checks as passed w
 
 | Milestone | Status | Commit | Evidence / notes |
 |---|---|---|---|
-| 0. Repository reconnaissance | Not started | — | — |
+| 0. Repository reconnaissance | Done | `05fa23c` | Repo had no commits; the four docs were committed unchanged (sha256 verified) on `feat/demo`, and local `main` was created at the same commit. `origin` (GitHub, SSH) is empty; nothing pushed yet. Node 24.18.0, npm 11.16.0. `gh` not logged in. Vercel MCP (team `demo-7115`, no projects) and Vercel CLI (team `poop-b1c7`) use different accounts. |
 | 1. Vite application foundation | Not started | — | — |
 | 2. Domain model, dates and seed | Not started | — | — |
 | 3. Scheduling primitives and constraints | Not started | — | — |
