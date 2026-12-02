@@ -482,7 +482,7 @@ const WORK_TIME_ENTRIES: WorkTimeEntry[] = [
 
 const ABSENCES: Absence[] = [
   {
-    id: 'AB-01',
+    id: 'AB-001',
     employeeId: 'E-10',
     startDate: '2026-12-10',
     endDate: '2026-12-11',
