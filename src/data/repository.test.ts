@@ -1,25 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { memoryStorage } from './memory-storage'
 import { createRepository, DATABASE_KEY, PREFERENCES_KEY } from './repository'
 import { createSeedDatabase } from './seed'
-
-function memoryStorage(initial: Record<string, string> = {}): Storage & { writes: string[] } {
-  const values = new Map(Object.entries(initial))
-  const writes: string[] = []
-  return {
-    writes,
-    get length() {
-      return values.size
-    },
-    clear: () => values.clear(),
-    getItem: (key) => values.get(key) ?? null,
-    key: (index) => [...values.keys()][index] ?? null,
-    removeItem: (key) => void values.delete(key),
-    setItem: (key, value) => {
-      writes.push(key)
-      values.set(key, value)
-    },
-  }
-}
 
 describe('repository', () => {
   it('seeds on first open and persists it', () => {

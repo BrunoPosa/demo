@@ -69,7 +69,7 @@ export function compareDateTime(
   return a.date === b.date ? toMinutes(a.start) - toMinutes(b.start) : a.date < b.date ? -1 : 1
 }
 
-const SHORT_WEEKDAY: Record<Weekday, string> = {
+export const SHORT_WEEKDAY: Record<Weekday, string> = {
   mon: 'Mon',
   tue: 'Tue',
   wed: 'Wed',
