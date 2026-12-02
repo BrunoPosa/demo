@@ -3,6 +3,7 @@ import {
   addDays,
   daysBetween,
   formatDuration,
+  formatDayMonth,
   formatFinnishDate,
   formatShortDate,
   fromMinutes,
@@ -51,6 +52,7 @@ describe('calendar dates', () => {
   it('formats dates for labels', () => {
     expect(formatShortDate('2026-12-03')).toBe('Thu 3 Dec')
     expect(formatFinnishDate('2026-12-10')).toBe('10.12.2026')
+    expect(formatDayMonth('2026-12-10')).toBe('Thu 10.12.')
   })
 })
 
