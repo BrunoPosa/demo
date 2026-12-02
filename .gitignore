@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-ssr
+.vite
+coverage
+playwright-report
+test-results
+blob-report
+*.local
+*.log
+.cursor/*
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+.vercel
+.env*
