@@ -4,10 +4,6 @@ import { describe, expect, it } from 'vitest'
 import App from '@/app/App'
 import { AppStateProvider } from '@/app/app-state'
 import { memoryStorage } from '@/data/memory-storage'
-import { DATABASE_KEY } from '@/data/repository'
-import { createSeedDatabase, DEMO_NOW, SUPERVISOR_NAME } from '@/data/seed'
-import { reportAbsence, updateDraft, type CommandResult } from '@/domain/commands/recovery'
-import type { CommandContext, Database } from '@/domain/model'
 
 function renderApp(storage: Storage = memoryStorage()) {
   render(
@@ -33,13 +29,6 @@ async function setValue(user: UserEvent, field: HTMLElement, text: string) {
 
 function dayGroup(name: string) {
   return screen.getByRole('region', { name })
-}
-
-const ctx: CommandContext = { now: DEMO_NOW, user: { name: SUPERVISOR_NAME } }
-
-function expectOk(result: CommandResult): Database {
-  if (!result.ok) throw new Error(result.error)
-  return result.db
 }
 
 async function reportScenario(user: UserEvent, label: string) {
@@ -296,26 +285,26 @@ describe('Recovery decisions', () => {
     expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Recommended')
   })
 
-  it('flags a choice that no longer fits the combined plan and blocks approval until it changes', async () => {
+  it('flags two choices that cannot both fit and blocks approval until one changes', async () => {
     const user = userEvent.setup()
-    const reported = expectOk(
-      reportAbsence(createSeedDatabase(), { employeeId: 'E-01', startDate: '2026-12-10', endDate: '2026-12-10', reason: 'sick_leave' }, ctx),
-    )
-    // A stored choice of Mika for Customer B: his own 13:00 job now overlaps it.
-    const withMikaChosen = expectOk(
-      updateDraft(reported, { recoveryId: 'R-001', appointmentId: 'A-064', decision: { kind: 'employee', employeeId: 'E-02' } }, ctx),
-    )
-    renderApp(memoryStorage({ [DATABASE_KEY]: JSON.stringify(withMikaChosen) }))
-    await user.click(mainNavButton('Recovery'))
+    renderApp()
+    await reportScenario(user, 'Anna is sick next Thursday')
 
-    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Conflict: Mika Korhonen no longer fits the plan')
-    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Overlaps own job at Leena Honkanen 13:00–16:00')
-    expect(timelineLabels('Mika Korhonen')).toContain('12:15–15:15, Olli Saarinen, Proposed, breaks rules')
+    await user.click(within(decisionCard('Hannele Rantanen')).getByRole('button', { name: 'Choose Kaisa Järvinen' }))
+    expect(outcomeOf('Hannele Rantanen')).toHaveTextContent('Proposed: Kaisa Järvinen')
+    expect(screen.getByRole('button', { name: 'Approve 2 changes' })).toBeEnabled()
+
+    await user.click(within(decisionCard('Olli Saarinen')).getByRole('button', { name: 'Choose Kaisa Järvinen' }))
+    expect(outcomeOf('Hannele Rantanen')).toHaveTextContent('Conflict: Kaisa Järvinen no longer fits the plan')
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Conflict: Kaisa Järvinen no longer fits the plan')
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('no 30-min break')
+    expect(timelineLabels('Kaisa Järvinen')).toContain('12:15–15:15, Olli Saarinen, Proposed, breaks rules')
     expect(screen.getByRole('button', { name: 'Approve 2 changes' })).toBeDisabled()
-    expect(screen.getByRole('region', { name: 'Review and approve' })).toHaveTextContent('1 choice no longer fits the plan')
+    expect(screen.getByRole('region', { name: 'Review and approve' })).toHaveTextContent('2 choices no longer fit the plan')
 
     await user.click(within(decisionCard('Olli Saarinen')).getByRole('button', { name: 'Accept recommendation' }))
     expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Proposed: Sofia Nieminen')
+    expect(outcomeOf('Hannele Rantanen')).toHaveTextContent('Proposed: Kaisa Järvinen')
     expect(screen.getByRole('button', { name: 'Approve 2 changes' })).toBeEnabled()
   })
 

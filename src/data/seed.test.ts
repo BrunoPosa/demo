@@ -147,10 +147,11 @@ describe('Wednesday no-replacement scenario facts', () => {
 })
 
 describe('demo scenarios', () => {
-  it('prefill the two scenario absences', () => {
+  it('prefill the three scenario absences', () => {
     expect(DEMO_SCENARIOS.map((scenario) => scenario.absence)).toEqual([
       { employeeId: 'E-01', startDate: '2026-12-10', endDate: '2026-12-10', reason: 'sick_leave' },
       { employeeId: 'E-07', startDate: '2026-12-09', endDate: '2026-12-09', reason: 'sick_leave' },
+      { employeeId: 'E-01', startDate: '2026-12-17', endDate: '2026-12-17', reason: 'sick_leave' },
     ])
   })
 })
