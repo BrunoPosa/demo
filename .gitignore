@@ -8,8 +8,10 @@ test-results
 blob-report
 *.local
 *.log
-
+.cursor/*
 .vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
+.vercel
+.env*

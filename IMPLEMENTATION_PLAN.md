@@ -194,7 +194,7 @@ Update this table after each completed milestone. Do not mark checks as passed w
 
 | Milestone | Status | Commit | Evidence / notes |
 |---|---|---|---|
-| 0. Repository reconnaissance | Done | `05fa23c` | Repo had no commits; the four docs were committed unchanged (sha256 verified) on `feat/demo`, and local `main` was created at the same commit. `origin` (GitHub, SSH) is empty; nothing pushed yet. Node 24.18.0, npm 11.16.0. `gh` not logged in. Vercel MCP (team `demo-7115`, no projects) and Vercel CLI (team `poop-b1c7`) use different accounts. |
+| 0. Repository reconnaissance | Done | `05fa23c` | Repo had no commits; the four docs were committed unchanged (sha256 verified) on `feat/demo`, and local `main` was created at the same commit. `origin` (GitHub, SSH) is empty; nothing pushed yet. Node 24.18.0, npm 11.16.0. `gh` not logged in. Vercel MCP (team `demo-7115`, no projects) and Vercel CLI (team `poop-b1c7`) use different accounts. Later both were switched to bposa.hive@gmail.com; repo linked to Vercel project `demo-7115/vuoro-absence-recovery`. Git auto-deploy is not connected yet: the Vercel account needs a GitHub login connection. |
 | 1. Vite application foundation | Done | `18772b9`…`f14fc2f` | Clean `npm ci` + `npm run verify` exit 0 (3 unit, 2 e2e tests; typecheck, lint, build → `dist/`). `run-tests.mjs` proven to run both suites and exit 1 when either fails. Later switched ESLint → oxlint and TypeScript 6 → 7 to match the current Vite template (lint 3.2 s → 0.6 s, `tsc -b` 4.6 s → 1.1 s); shadcn v4 uses the `cn` package; Playwright dev server on port 5180. Browser-checked at 1440×900 and 390×844. |
 | 2. Domain model, dates and seed | Not started | — | — |
 | 3. Scheduling primitives and constraints | Not started | — | — |
