@@ -1,0 +1,207 @@
+# Vuoro — Implementation Plan
+
+This is the delivery roadmap, not a second product brief. The requirements and final design decisions live in `brief.md`; architecture boundaries live in `TECHNICAL_SPEC.md`.
+
+## How to use this plan
+
+- Work in the listed order unless a dependency genuinely changes.
+- Treat each milestone as a small, reviewable vertical slice. A milestone may contain several small commits when that makes the change easier to understand.
+- Before each milestone, state its acceptance checks and test plan. Then implement, run targeted tests, inspect the browser where relevant, and commit only verified work.
+- Keep this file current: mark a milestone complete only after its checks have actually passed. Record the commit hash and any deviations.
+- Do not start the next milestone with unexplained failing tests or an uncommitted pile of unrelated changes.
+
+## Milestone 0 — Repository and toolchain reconnaissance
+
+**Goal:** Confirm the real starting state before generating or overwriting anything.
+
+- Inspect `git status`, branch, recent commits and configured remotes.
+- Confirm the repository root, Node.js and npm versions, and whether any files beyond `brief.md` exist.
+- Check the available PStack skills/plugin and the actual Vercel MCP capabilities; do not assume a tool is installed or that an MCP connection edits the working tree.
+- Create or switch to `feat/demo` without rewriting existing history.
+- Confirm that `brief.md` is tracked and unchanged.
+
+**Done when:** The branch and remote are understood, the working tree is clean apart from intentional setup files, and no existing content has been overwritten.
+
+## Milestone 1 — Vite application foundation
+
+**Goal:** Create a working, verifiable React + TypeScript application.
+
+- Scaffold Vite React TypeScript in the repository root without deleting `brief.md`.
+- Set up Tailwind CSS and shadcn/ui using the current Vite-compatible instructions.
+- Configure strict TypeScript and ESLint.
+- Add Vitest, React Testing Library and Playwright (Chromium).
+- Add the required npm scripts, including a test runner that always attempts both test suites.
+- Add a minimal app shell with the Vuoro name and the three top-level navigation destinations.
+- Confirm local dev server, test runner and production build all work.
+
+**Done when:** A clean clone can install dependencies and run the documented scripts; a smoke test passes; Vite produces `dist/`.
+
+**Commit examples:** `chore: scaffold Vite React app`, `test: configure unit and browser test suites`.
+
+## Milestone 2 — Domain model, dates and deterministic seed
+
+**Goal:** Establish trustworthy data before building the scheduling UI.
+
+- Define the ten entity types and top-level persisted database shape from `brief.md` §15.25.
+- Define finite state unions and service/pet/area types.
+- Implement UTC-safe date helpers and time-to-minutes utilities.
+- Create fictional seed data for 10 employees, 20 customers, properties, recurring agreements, appointments, absences/office visits and settings.
+- Seed the three calendar weeks and the exact two demo scenarios.
+- Add seed integrity tests: references resolve, IDs are unique, required appointments exist, and the canonical scenario is valid.
+
+**Done when:** Tests prove that the seed contains both intended stories, the exact date/time details, meaningful competing candidates and no broken references.
+
+**Commit examples:** `feat: define scheduling domain model`, `feat: add deterministic demo dataset`, `test: verify demo scenario fixtures`.
+
+## Milestone 3 — Scheduling primitives and hard constraints
+
+**Goal:** Make feasibility correct before making recommendations attractive.
+
+- Implement travel-time lookup and derived day stop sequences, including home-area legs and optional Pitäjänmäki office visits.
+- Implement derived working-time totals and the separate workday-span calculation.
+- Implement derived lunch-break placement and the exact threshold behaviour.
+- Implement a structured constraint evaluator covering the hard rules in the brief.
+- Return explicit blocking violations and non-blocking warnings; do not show infeasible candidates as feasible.
+
+**Done when:** Unit tests cover every required constraint, travel edge, office stop and just-below/exact/just-above break and hour boundary. No UI is allowed to duplicate this logic.
+
+**Commit examples:** `feat: model travel and working-time calculations`, `feat: enforce replacement constraints`, `test: cover scheduling constraint boundaries`.
+
+## Milestone 4 — Candidate ranking and combined recovery planner
+
+**Goal:** Reproduce the intended operational recommendation, deterministically.
+
+- Implement familiarity lookup from agreements, prior visits and familiar-property IDs.
+- Implement all five scoring factors and explanations from `brief.md` §15.12.
+- Rank feasible candidates only; show the top three per affected appointment and preserve reasons for infeasible candidates.
+- Implement the greedy combined plan in start-time order, rechecking candidates against already proposed recovery work.
+- Support partial staffing for pair appointments by filling only the missing seat.
+- Return unresolved decisions when no top-three candidate remains feasible.
+
+**Done when:** Tests prove the Anna story selects Mika for Customer A and Sofia for Customer B; Mika cannot receive both; Laura is rejected for Customer B; the lower-ranked travel trade-off and pet-allergy exclusion appear; the Wednesday case remains unresolved. Identical inputs produce identical results.
+
+**Commit examples:** `feat: rank feasible replacement candidates`, `feat: build combined recovery plan`, `test: lock down recovery demo scenarios`.
+
+## Milestone 5 — Persistence and domain commands
+
+**Goal:** Make the application state durable and changes auditable.
+
+- Implement the versioned single-document localStorage repository.
+- Add seed-on-first-open, malformed/unsupported-version fallback with a visible notice, empty-collection handling and restore.
+- Keep UI preferences in a separate key.
+- Implement pure commands for absence reporting, draft update/discard, approval, deletion and restore.
+- Ensure approval creates ScheduleChanges and notifications, records snapshots, and saves once.
+- Implement deletion cascades without corrupting approved history.
+
+**Done when:** Tests prove reload persistence, empty collection persistence, reset behaviour, malformed-data handling, one-write approval semantics, no duplicate changes and immutable snapshots.
+
+**Commit examples:** `feat: add versioned browser repository`, `feat: implement recovery state commands`, `test: cover persistence and approval history`.
+
+## Milestone 6 — Schedule and operational awareness
+
+**Goal:** Give the supervisor a clear picture of the week and what needs attention.
+
+- Build the main schedule grid with employee rows and Monday–Sunday columns.
+- Show appointment details and property/pet context without clutter.
+- Implement the central `appointmentState` selector and use it for blocks, legend and counts.
+- Implement absence shading, conflict, proposed, reassigned, unresolved and override treatments.
+- Add the Needs attention rail, top-bar count, grouping and show-in-schedule action.
+- Add week navigation for the seeded weeks unless the cut order requires postponing it.
+
+**Done when:** The supervisor can understand who is scheduled, what is unresolved and what requires action without opening every appointment. Keyboard and accessible-name checks pass.
+
+**Commit examples:** `feat: render weekly employee schedule`, `feat: surface schedule conflicts and attention items`.
+
+## Milestone 7 — Absence reporting and recovery draft
+
+**Goal:** Start a recovery from a realistic absence report.
+
+- Build the absence form with employee, date range, optional time range, category and mock verification/approver fields.
+- Add the two high-contrast scenario prefills.
+- On submit, save the absence and draft, identify affected appointments and navigate to Recovery.
+- Keep absent assignments visibly conflicted until approval.
+- Persist the draft across reloads; prevent a second active draft; support discard without deleting the absence.
+
+**Done when:** Both scenarios prefill correctly, partial-day overlap is correct, multi-day absence grouping works, and the active draft survives refresh.
+
+**Commit examples:** `feat: report employee absences`, `feat: create persistent recovery drafts`.
+
+## Milestone 8 — Recovery decisions and approval
+
+**Goal:** Let a supervisor inspect, alter and approve the proposed plan safely.
+
+- Build the dedicated Recovery view with affected jobs and per-appointment top-three candidate lists.
+- Show explanations, warnings and infeasible candidates separately.
+- Allow accept recommendation, choose another candidate, leave unresolved and explicit manual override.
+- Revalidate the whole combined plan after each decision.
+- Build the all-employee day timeline with dashed proposal blocks.
+- Add original-versus-proposed review and explicit confirmation before approval.
+- Apply approval atomically through the domain command.
+
+**Done when:** Candidate changes cannot introduce overlap/travel/availability violations unnoticed; approval updates the correct assignments and preserves unaffected appointments; manual overrides require a reason and are visible as overrides.
+
+**Commit examples:** `feat: build recovery candidate review`, `feat: approve validated recovery plans`.
+
+## Milestone 9 — Change History and simulated notifications
+
+**Goal:** Make every approved outcome understandable and recoverable.
+
+- Generate the correct notification records and messages for reassigned and unresolved appointments.
+- Mark notifications as simulated, failed or not applicable according to the brief; never send real email/SMS.
+- Build Change History grouped by recovery, with concise summaries and chronological events.
+- Show immutable original/new snapshots, approver, timestamps, notification outcomes and unresolved reasons.
+- Add the secondary recovery relationship used by Find replacement.
+
+**Done when:** History remains correct after later edits/deletions and after reload; unresolved appointments have no new-cleaner notification; all messages are clearly simulated.
+
+**Commit examples:** `feat: generate simulated recovery notifications`, `feat: add immutable change history`.
+
+## Milestone 10 — Secondary views, polish and delivery
+
+**Goal:** Finish the protected demo story before optional enhancements.
+
+- Add employee/customer read-only lists and confirmed deletion.
+- Add settings for the configured thresholds and weights with source labels, unless the cut order makes this a read-only settings view.
+- Add empty states and restore-demo-data confirmation.
+- Run all three required Playwright journeys.
+- Check desktop visual hierarchy, keyboard operation, focus behaviour, error states and responsive layout.
+- Run `npm run verify` and manually inspect the production build.
+- Commit verified changes, push the intended branch and verify the Vercel deployment/preview result.
+
+**Done when:** All protected requirements and the three E2E journeys pass; the app can be reset and replayed; deployment status is verified and reported accurately.
+
+**Commit examples:** `test: cover recovery journeys in Playwright`, `fix: polish schedule and recovery accessibility`, `chore: prepare demo deployment`.
+
+## Cut order when time is short - (and if cuts happen, MAKE ANY CUTS SUPER CLEAR and communicate them well)  
+
+Follow `brief.md` §15.20. In practical terms, cut secondary configuration and list-page polish before cutting the scheduling engine, seed story, schedule grid, recovery approval, history, simulated notifications, persistence/reset, scenario selector, required E2E tests or verification scripts.
+
+## Definition of done for every task
+
+A task is not done merely because code was written or the page looks plausible. It is done when:
+
+1. The requested behaviour is understood and acceptance criteria are explicit.
+2. The smallest coherent implementation is in place.
+3. Relevant tests exist and pass.
+4. Typecheck/lint/build are clean at the appropriate checkpoint.
+5. Browser behaviour was inspected for UI changes.
+6. Existing behaviour and unrelated data remain intact.
+7. The result, evidence, limitations and commit (if any) are reported honestly.
+
+## Progress log
+
+Update this table after each completed milestone. Do not mark checks as passed without running them.
+
+| Milestone | Status | Commit | Evidence / notes |
+|---|---|---|---|
+| 0. Repository reconnaissance | Not started | — | — |
+| 1. Vite application foundation | Not started | — | — |
+| 2. Domain model, dates and seed | Not started | — | — |
+| 3. Scheduling primitives and constraints | Not started | — | — |
+| 4. Candidate ranking and planner | Not started | — | — |
+| 5. Persistence and commands | Not started | — | — |
+| 6. Schedule and operational awareness | Not started | — | — |
+| 7. Absence reporting and recovery draft | Not started | — | — |
+| 8. Recovery decisions and approval | Not started | — | — |
+| 9. Change History and notifications | Not started | — | — |
+| 10. Secondary views, polish and delivery | Not started | — | — |
