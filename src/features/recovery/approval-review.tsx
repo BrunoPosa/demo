@@ -97,7 +97,7 @@ export function ApprovalReview({ recovery, plan, onApproved }: ApprovalReviewPro
                       {formatShortDate(appointment.date)} {appointment.start}–{end}
                     </span>
                   </th>
-                  <td className="py-2 pr-3">{appointment.assignedEmployeeIds.map((id) => nameOf(db, id)).join(' and ')}</td>
+                  <td className="py-2 pr-3">{appointment.assignedEmployeeIds.map((id) => nameOf(db, id)).join(' and ') || 'Unassigned'}</td>
                   <td className={item.kind === 'unresolved' ? 'py-2 pr-3 font-semibold text-red-700' : 'py-2 pr-3 font-semibold'}>
                     {proposedNames(db, plan, item)}
                   </td>

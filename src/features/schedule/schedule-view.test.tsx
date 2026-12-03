@@ -171,6 +171,8 @@ describe('Needs attention', () => {
     expect(appointments).toHaveLength(1)
     expect(appointments[0]).toHaveTextContent('Anu Hyvönen')
     expect(appointments[0]).toHaveTextContent('Unassigned')
+    const reviewRow = within(screen.getByRole('table', { name: /Original and proposed/ })).getByRole('row', { name: /Anu Hyvönen/ })
+    expect(within(reviewRow).getAllByRole('cell')[0]).toHaveTextContent('Unassigned')
 
     await user.click(screen.getByRole('button', { name: 'Discard draft' }))
     const confirmation = screen.getByRole('alertdialog', { name: /Discard/ })
