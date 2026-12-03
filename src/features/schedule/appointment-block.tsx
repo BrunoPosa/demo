@@ -1,25 +1,17 @@
-import { ArrowLeftRight, OctagonAlert, PawPrint, ShieldAlert, TriangleAlert, Users, type LucideIcon } from 'lucide-react'
+import { PawPrint, Users } from 'lucide-react'
 import { CustomerName } from '@/components/shared/customer-name'
 import { Dialog, DialogTrigger } from '@/components/ui/dialog'
-import type { AppointmentState } from '@/domain/appointment-state'
 import { formatDuration } from '@/domain/date-time'
 import { AREA_LABEL } from '@/domain/model'
 import { cn } from '@/lib/utils'
 import { AppointmentDetails } from './appointment-details'
-import { STATE_PRESENTATION } from './state-presentation'
+import { STATE_ICON, STATE_PRESENTATION } from './state-presentation'
 import type { ScheduleBlock } from './week-schedule'
-
-const STATUS_ICON: Partial<Record<AppointmentState, LucideIcon>> = {
-  reassigned: ArrowLeftRight,
-  unresolved: OctagonAlert,
-  conflict: TriangleAlert,
-  override: ShieldAlert,
-}
 
 export function AppointmentBlock({ block, isHighlighted }: { block: ScheduleBlock; isHighlighted: boolean }) {
   const { appointment, state, context, originalNames } = block
   const { label, className } = STATE_PRESENTATION[state]
-  const StatusIcon = STATUS_ICON[state]
+  const StatusIcon = STATE_ICON[state]
   const petCount = context.property?.pets.reduce((sum, pet) => sum + pet.count, 0) ?? 0
   const showsOriginal = (state === 'reassigned' || state === 'unresolved') && originalNames.length > 0
 

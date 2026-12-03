@@ -1,3 +1,4 @@
+import { ArrowLeftRight, OctagonAlert, ShieldAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { AppointmentState } from '@/domain/appointment-state'
 
 /** How each appointment state looks; blocks and the legend both read this table. */
@@ -27,6 +28,14 @@ export const STATE_PRESENTATION: Record<AppointmentState, { label: string; class
     label: 'Proposed',
     className: 'border-2 border-dashed border-primary/60 bg-white',
   },
+}
+
+/** States whose blocks carry an icon, so they stay distinguishable without colour. */
+export const STATE_ICON: Partial<Record<AppointmentState, LucideIcon>> = {
+  reassigned: ArrowLeftRight,
+  unresolved: OctagonAlert,
+  conflict: TriangleAlert,
+  override: ShieldAlert,
 }
 
 export const ABSENCE_SHADING_CLASS =

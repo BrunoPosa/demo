@@ -108,6 +108,20 @@ describe('Schedule week grid', () => {
   })
 })
 
+describe('Schedule legend', () => {
+  it('groups what needs attention apart from settled work and explains the block icons, without Recovery-only marks', () => {
+    renderApp()
+    const legend = screen.getByRole('group', { name: 'Schedule legend' })
+    const entries = (name: string) =>
+      within(within(legend).getByRole('list', { name })).getAllByRole('listitem').map((entry) => entry.textContent)
+
+    expect(entries('Needs attention')).toEqual(['Unresolved', 'Assignee absent', 'Override'])
+    expect(entries('Settled')).toEqual(['Assigned', 'Reassigned'])
+    expect(entries('Also shown')).toEqual(['Absence', 'Pets', 'Two cleaners', 'Office visit', 'Customer vs Cleaner'])
+    expect(legend).not.toHaveTextContent('Proposed')
+  })
+})
+
 describe('Needs attention', () => {
   it('stays calm and closed when nothing needs attention, and opens an empty rail on request', async () => {
     const user = userEvent.setup()
