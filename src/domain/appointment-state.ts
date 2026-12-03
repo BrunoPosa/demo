@@ -32,13 +32,20 @@ export function appointmentState(appointment: Appointment, db: Database): Appoin
   return 'assigned'
 }
 
-/** "Originally assigned to X" uses the earliest approved change; unresolved blocks sit in the latest removed employee's row. */
+function removedEmployeeIds(change: ScheduleChange): string[] {
+  return change.originalEmployeeIds.filter((id) => !change.newEmployeeIds.includes(id))
+}
+
+/**
+ * "Originally assigned to X" uses the earliest approved change. Unresolved
+ * blocks sit in the row of the employee most recently removed; a follow-up
+ * that removes nobody must not leave the block without a row.
+ */
 export function originalAssignment(db: Database, appointmentId: string) {
   const changes = approvedChangesFor(db, appointmentId)
-  const earliest = changes[0]
-  const latest = changes.at(-1)
+  const latestRemoval = changes.findLast((change) => removedEmployeeIds(change).length > 0)
   return {
-    originalNames: earliest?.snapshot.originalNames ?? [],
-    rowEmployeeIds: latest ? latest.originalEmployeeIds.filter((id) => !latest.newEmployeeIds.includes(id)) : [],
+    originalNames: changes[0]?.snapshot.originalNames ?? [],
+    rowEmployeeIds: latestRemoval ? removedEmployeeIds(latestRemoval) : [],
   }
 }
