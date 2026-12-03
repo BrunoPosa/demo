@@ -1,8 +1,8 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { DEMO_SCENARIOS, type DemoScenario } from '@/data/seed'
 
 /** Deliberately black so presenters can tell the demo shortcut apart from the product UI. */
-export function DemoScenarios({ onChoose }: { onChoose: (scenario: DemoScenario) => void }) {
+export function DemoScenarios({ onChoose, children }: { onChoose: (scenario: DemoScenario) => void; children?: ReactNode }) {
   const labelId = useId()
   return (
     <section aria-labelledby={labelId} className="bg-black text-white">
@@ -24,6 +24,7 @@ export function DemoScenarios({ onChoose }: { onChoose: (scenario: DemoScenario)
             </li>
           ))}
         </ul>
+        {children && <div className="ml-auto">{children}</div>}
       </div>
     </section>
   )

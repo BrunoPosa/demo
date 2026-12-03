@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAppState } from '@/app/use-app-state'
+import { EmptyRecords } from '@/components/shared/empty-records'
 import { Button } from '@/components/ui/button'
 import { DEMO_WEEK_START, SEEDED_WEEK_STARTS } from '@/data/seed'
 import type { AttentionItem } from '@/domain/attention'
@@ -67,7 +68,11 @@ export function ScheduleView({ attentionItems, onFindReplacement }: ScheduleView
       </div>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div ref={gridRef} className="min-w-0 flex-1 overflow-x-auto">
-          <WeekGrid schedule={schedule} highlightedAppointmentId={highlight?.appointmentId} />
+          {db.employees.length === 0 ? (
+            <EmptyRecords title="No employees to schedule" />
+          ) : (
+            <WeekGrid schedule={schedule} highlightedAppointmentId={highlight?.appointmentId} />
+          )}
         </div>
         <AttentionRail
           items={attentionItems}

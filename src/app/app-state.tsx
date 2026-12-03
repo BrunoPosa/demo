@@ -9,7 +9,8 @@ const COMMAND_CONTEXT: CommandContext = { now: DEMO_NOW, user: { name: SUPERVISO
 /** Loads the database and preferences once; storage is injectable so tests stay in memory. */
 export function AppStateProvider({ storage = window.localStorage, children }: { storage?: Storage; children: ReactNode }) {
   const [repository] = useState(() => createRepository(storage))
-  const [db, setDb] = useState(() => repository.load().db)
+  const [initialLoad] = useState(() => repository.load())
+  const [db, setDb] = useState(initialLoad.db)
   const [preferences, setPreferences] = useState(() => repository.loadPreferences())
 
   function updatePreferences(changes: Partial<Preferences>) {
@@ -27,5 +28,13 @@ export function AppStateProvider({ storage = window.localStorage, children }: { 
     return result
   }
 
-  return <AppStateContext value={{ db, preferences, updatePreferences, runCommand }}>{children}</AppStateContext>
+  function restoreDemoData() {
+    setDb(repository.restoreSeed())
+  }
+
+  return (
+    <AppStateContext value={{ db, preferences, loadNotice: initialLoad.notice, updatePreferences, runCommand, restoreDemoData }}>
+      {children}
+    </AppStateContext>
+  )
 }
