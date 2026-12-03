@@ -29,11 +29,12 @@ Tiedot tallentuvat selaimen `localStorage`en. **Restore demo data** -painike pal
 
 ## Tärkeimmät valinnat
 
+- **Tietorakenne päätettiin ensin, ja se on tärkein valinta.** Suunnittelin itse, mitä olioita järjestelmässä on ja miten ne liittyvät toisiinsa. Kymmenen erillistä kokoelmaa linkittyy toisiinsa ID:llä: asiakas (Customer), kohde (Property), työntekijä (Employee), toistuva sopimus (RecurringAgreement), käynti (Appointment), työaikamerkintä (WorkTimeEntry), poissaolo (Absence), korvauskierros (Recovery), aikataulumuutos (ScheduleChange) ja ilmoitus (Notification). Kaikki ovat yhdessä versioidussa dokumentissa. Tallennetaan vain faktat. Käynnin tila, loppuaika, matkat, tauot, ehdokkaiden pisteet ja työaikasummat johdetaan niistä aina uudelleen, joten tallennettu tieto ei voi olla ristiriidassa itsensä kanssa. Hyväksytyt muutokset säilyttävät muuttumattoman kuvan ennen- ja jälkeen-tilasta, ja hyväksyntä tekee yhden yhtenäisen tallennuksen. Muu toteutus rakentuu tämän päälle.
+- **Moniagenttinen työtapa aikataulun vuoksi.** Pystyin käyttämään projektiin noin 11 tuntia. Siksi jaoin toteutuksen useille rinnakkain työskenteleville tekoälyagenteille. Itse tein tuotepäätökset, tietomallin ja vaiheistuksen, ja tarkistin agenttien tuotokset testejä vasten. Kirjoitetut vaatimukset (`brief.md`, `TECHNICAL_SPEC.md`, `IMPLEMENTATION_PLAN.md`) ja kattavat testit pitivät agenttien työn linjassa.
 - **Vain selain, ei taustapalvelua.** Demo on helppo kokeilla eikä sisällä oikeita järjestelmäyhteyksiä tai henkilötietoja. Tekniikkana Vite, React 19, TypeScript (strict), Tailwind CSS ja shadcn/ui.
 - **Puhdas, deterministinen aikataulumoottori** (`src/domain`). Se ei riipu Reactista, DOMista eikä tallennuksesta, joten se on helppo testata.
 - **Ensin ehdottomat rajoitteet, sitten pisteytys.** Ehdokas, joka ei täytä rajoitteita (saatavuus, päällekkäisyys, matka-aika, tauot, osaaminen, allergiat, työaikarajat), karsitaan ennen pisteytystä. Korkea pistemäärä ei tee mahdottomasta ehdokkaasta kelvollista. Pisteytyksessä painavat asiakkaan toive, tuttuus ja lisämatka.
 - **Koko suunnitelma tarkistetaan yhdessä.** Jos sama ihminen saisi kaksi päällekkäistä käyntiä, sitä ei hyväksytä. Olemassa olevia käyntejä ei koskaan siirretä korvaajan tieltä.
-- **Tallennetaan faktat, johdetaan loput.** Kymmenen erillistä, ID:llä linkitettyä kokoelmaa yhdessä versioidussa dokumentissa. Tilat, matkat, pisteet ja työaikasummat lasketaan aina uudelleen. Hyväksyntä tekee yhden yhtenäisen tallennuksen.
 - **Yksi totuus käynnin tilasta.** Aikataulu, laskurit ja **Needs attention** -lista käyttävät samaa tilafunktiota, joten ne eivät voi olla keskenään ristiriidassa.
 
 ## Testaus
