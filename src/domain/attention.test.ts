@@ -126,4 +126,16 @@ describe('attentionItems', () => {
 
     expect(attentionItems(cancelled)).toEqual([])
   })
+
+  it('skips completed work, which no recovery can change', () => {
+    const { db } = expectOk(
+      reportAbsence(createSeedDatabase(), { employeeId: 'E-01', startDate: '2026-11-30', endDate: '2026-12-03', reason: 'sick_leave' }, ctx),
+    )
+    const annaCompleted = db.appointments.filter(
+      (appointment) => appointment.status === 'completed' && appointment.assignedEmployeeIds.includes('E-01'),
+    )
+
+    expect(annaCompleted.length).toBeGreaterThan(0)
+    expect(attentionItems(db)).toEqual([])
+  })
 })

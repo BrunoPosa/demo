@@ -18,12 +18,9 @@ import { appointmentContext, nameOf } from '@/domain/lookups'
 import type { Database, Recovery } from '@/domain/model'
 import type { PlanItem, RecoveryPlan } from '@/domain/scheduling/planner'
 import { formatPoints } from './score-format'
+import { plural } from '@/lib/utils'
 
 type ApprovalReviewProps = { recovery: Recovery; plan: RecoveryPlan; onApproved: () => void }
-
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`
-}
 
 function proposedNames(db: Database, plan: RecoveryPlan, item: PlanItem): string {
   if (item.kind === 'unresolved') return 'Unresolved'

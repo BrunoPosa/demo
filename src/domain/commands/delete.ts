@@ -1,15 +1,18 @@
-import type { Database, Recovery } from '../model'
+import type { Appointment, Database, Recovery } from '../model'
 import type { CommandResult } from './recovery'
 
-export function deleteEmployeeImpact(db: Database, employeeId: string) {
-  return {
-    appointmentCount: db.appointments.filter(
-      (appointment) => appointment.status === 'scheduled' && appointment.assignedEmployeeIds.includes(employeeId),
-    ).length,
-  }
+function isUpcomingFor(appointment: Appointment, employeeId: string): boolean {
+  return appointment.status === 'scheduled' && appointment.assignedEmployeeIds.includes(employeeId)
 }
 
-/** Removes the employee from assignments, so those appointments become understaffed. */
+export function deleteEmployeeImpact(db: Database, employeeId: string) {
+  return { appointmentCount: db.appointments.filter((appointment) => isUpcomingFor(appointment, employeeId)).length }
+}
+
+/**
+ * Removes the employee from scheduled appointments, so those become understaffed.
+ * Completed appointments keep the ID: they record who did the work and need no cover.
+ */
 export function deleteEmployee(db: Database, input: { employeeId: string }): CommandResult {
   if (!db.employees.some((employee) => employee.id === input.employeeId)) return { ok: false, error: 'Employee not found.' }
   const without = (ids: string[]) => ids.filter((id) => id !== input.employeeId)
@@ -19,7 +22,7 @@ export function deleteEmployee(db: Database, input: { employeeId: string }): Com
       ...db,
       employees: db.employees.filter((employee) => employee.id !== input.employeeId),
       appointments: db.appointments.map((appointment) =>
-        appointment.assignedEmployeeIds.includes(input.employeeId)
+        isUpcomingFor(appointment, input.employeeId)
           ? { ...appointment, assignedEmployeeIds: without(appointment.assignedEmployeeIds) }
           : appointment,
       ),

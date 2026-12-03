@@ -5,7 +5,7 @@ import { formatTimestamp } from '@/domain/date-time'
 import type { Recovery } from '@/domain/model'
 import { ChangeList } from '@/features/recovery/change-list'
 import { NotificationList } from '@/features/recovery/notification-list'
-import { cn } from '@/lib/utils'
+import { cn, plural } from '@/lib/utils'
 
 type ClosedStatus = Exclude<Recovery['status'], 'draft'>
 
@@ -16,10 +16,6 @@ const STATUS_BADGE: Record<ClosedStatus, { label: string; className: string }> =
 
 function closedAt(recovery: Recovery): string {
   return recovery.approvedAt ?? recovery.events.findLast((event) => event.kind === 'discarded')?.at ?? recovery.createdAt
-}
-
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`
 }
 
 export function HistoryView() {
