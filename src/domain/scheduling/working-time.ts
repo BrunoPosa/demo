@@ -16,7 +16,7 @@ export type DayPlan = {
   stops: DayStop[]
   betweenLegs: BetweenLeg[]
   commuteMin: number
-  /** Cleaning + travel between work locations + office visits; excludes the two commute legs. */
+  /** Cleaning, travel between work locations and office visits. Excludes the two commute legs. */
   workMinutes: number
   /** First work start to last work end, lunch included; a scoring definition only. */
   workdaySpanMin: number

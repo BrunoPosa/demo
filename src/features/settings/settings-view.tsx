@@ -119,8 +119,8 @@ export function SettingsView() {
   return (
     <form onSubmit={save} className="mt-6 flex max-w-4xl flex-col gap-8">
       <p className="rounded-md border border-amber-600/40 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-        These are simplified scheduling rules derived from the TES and the Working Time Act, not a complete compliance
-        engine. Travel times are demo estimates.
+        Simplified rules based on the TES and the Working Time Act, not a complete compliance engine. Travel times are
+        demo estimates.
       </p>
 
       <section aria-labelledby={thresholdsId}>

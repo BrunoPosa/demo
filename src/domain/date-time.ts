@@ -81,7 +81,7 @@ export const SHORT_WEEKDAY: Record<Weekday, string> = {
 
 const SHORT_MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-/** "Thu 3 Dec" — used in explanations and labels. */
+/** "Thu 3 Dec". */
 export function formatShortDate(date: IsoDate): string {
   const [, month, day] = date.split('-').map(Number)
   return `${SHORT_WEEKDAY[weekdayOf(date)]} ${day} ${SHORT_MONTH[month - 1]}`

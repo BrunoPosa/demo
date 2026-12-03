@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { CustomerName } from '@/components/shared/customer-name'
 import { TriangleAlert } from 'lucide-react'
 import { useAppState } from '@/app/use-app-state'
 import { Button } from '@/components/ui/button'
@@ -58,7 +59,7 @@ export function AppointmentDecision({ recoveryId, appointment, item, candidates 
         </p>
         <div className="min-w-0 flex-1">
           <h5 id={headingId} className="font-semibold">
-            {customerName}
+            <CustomerName>{customerName}</CustomerName>
           </h5>
           <p className="text-sm">
             {propertyLabel}

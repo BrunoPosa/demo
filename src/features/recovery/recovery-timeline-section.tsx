@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react'
+import { CustomerName } from '@/components/shared/customer-name'
 import { useAppState } from '@/app/use-app-state'
 import { Button } from '@/components/ui/button'
 import { formatDayMonth, fromMinutes, type IsoDate } from '@/domain/date-time'
@@ -94,7 +95,7 @@ export function RecoveryTimelineSection({ recovery, plan, dates }: RecoveryTimel
                       className={cn('absolute inset-y-1 overflow-hidden rounded px-1.5 leading-6', className)}
                       style={{ left: percentOf(block.startMin), width: `${((block.endMin - block.startMin) / spanMin) * 100}%` }}
                     >
-                      {block.kind !== 'existing' && <span className="block truncate font-semibold">{block.customerName}</span>}
+                      {block.kind !== 'existing' && <CustomerName className="block truncate font-semibold">{block.customerName}</CustomerName>}
                     </li>
                   )
                 })}

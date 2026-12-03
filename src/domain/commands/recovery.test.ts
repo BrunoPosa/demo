@@ -6,6 +6,7 @@ import { attentionItems } from '../attention'
 import { deleteCustomer, deleteEmployee, deleteEmployeeImpact } from './delete'
 import {
   activeDraft,
+  appointmentsAffectedBy,
   approveRecovery,
   discardRecovery,
   planForRecovery,
@@ -36,6 +37,26 @@ function stateOf(db: Database, appointmentId: string) {
   if (!appointment) throw new Error(appointmentId)
   return appointmentState(appointment, db)
 }
+
+describe('appointmentsAffectedBy', () => {
+  it('previews the scheduled jobs an absence would touch, in start order', () => {
+    const affected = appointmentsAffectedBy(createSeedDatabase(), { employeeId: 'E-01', startDate: '2026-12-10', endDate: '2026-12-10' })
+
+    expect(affected.map((appointment) => appointment.start)).toEqual(['08:30', '12:15'])
+  })
+
+  it('leaves out jobs outside the absence hours', () => {
+    const affected = appointmentsAffectedBy(createSeedDatabase(), {
+      employeeId: 'E-01',
+      startDate: '2026-12-10',
+      startTime: '12:00',
+      endDate: '2026-12-10',
+      endTime: '17:00',
+    })
+
+    expect(affected.map((appointment) => appointment.start)).toEqual(['12:15'])
+  })
+})
 
 describe('reportAbsence', () => {
   it('saves the absence and opens a draft for exactly the overlapping appointments', () => {

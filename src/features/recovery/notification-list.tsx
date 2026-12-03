@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { CustomerName } from '@/components/shared/customer-name'
 import { formatShortDate } from '@/domain/date-time'
 import type { Notification, NotificationStatus, ScheduleChange } from '@/domain/model'
 import { cn } from '@/lib/utils'
@@ -53,7 +54,7 @@ function ChangeNotifications({ change, notifications }: { change: ScheduleChange
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-1.5">
       <h4 id={headingId} className="text-sm font-semibold">
-        <span className="sr-only">Notifications for</span> {customerName}{' '}
+        <span className="sr-only">Notifications for</span> <CustomerName>{customerName}</CustomerName>{' '}
         <span className="font-normal text-muted-foreground tabular-nums">· {formatShortDate(date)} {start}–{end}</span>
       </h4>
       <ul className="flex flex-col divide-y rounded-md border">
@@ -74,7 +75,7 @@ function NotificationRow({ notification }: { notification: Notification }) {
     <li aria-label={`${notification.recipientName}, ${recipientLabel}`} className="flex flex-col gap-2 px-3 py-2 text-sm">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <p className="min-w-40 flex-1">
-          <span className="font-semibold">{notification.recipientName}</span>{' '}
+          <span className={cn('font-semibold', notification.recipientType === 'customer' && 'italic')}>{notification.recipientName}</span>{' '}
           <span className="text-muted-foreground">
             · {recipientLabel} · {CHANNEL_LABEL[notification.channel]}
           </span>

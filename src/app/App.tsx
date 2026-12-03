@@ -2,11 +2,12 @@ import { Fragment, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { CircleCheck, TriangleAlert, UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { DemoScenario } from '@/data/seed'
 import { attentionItems, type AttentionItem } from '@/domain/attention'
 import { startReplacement } from '@/domain/commands/recovery'
 import type { LoadNotice } from '@/data/repository'
+import { startOfWeek, type IsoDate } from '@/domain/date-time'
 import { AbsenceDialog } from '@/features/absence/absence-dialog'
+import type { AbsencePrefill } from '@/features/absence/absence-form-values'
 import { DemoScenarios } from '@/features/absence/demo-scenarios'
 import { CustomersView } from '@/features/customers/customers-view'
 import { EmployeesView } from '@/features/employees/employees-view'
@@ -21,7 +22,7 @@ import { useAppState } from './use-app-state'
 
 type View = 'schedule' | 'recovery' | 'history' | 'employees' | 'customers' | 'settings'
 
-type AbsenceDialogState = { isOpen: boolean; prefill?: DemoScenario['absence'] }
+type AbsenceDialogState = { isOpen: boolean; prefill?: AbsencePrefill }
 
 type Notice = { tone: 'success' | 'warning'; text: string }
 
@@ -58,7 +59,7 @@ const VIEWS: ReadonlyArray<ViewEntry> = [
     nav: 'main',
     label: 'History',
     heading: 'Change History',
-    question: 'What happened during previous recovery operations?',
+    question: 'What changed in earlier recoveries?',
   },
   { view: 'employees', nav: 'records', label: 'Employees', heading: 'Employees', question: 'Who is on the team?' },
   { view: 'customers', nav: 'records', label: 'Customers', heading: 'Customers', question: 'Whose homes and offices do we clean?' },
@@ -97,7 +98,7 @@ export default function App() {
     setNotice(undefined)
   }
 
-  function openAbsenceForm(prefill?: DemoScenario['absence']) {
+  function openAbsenceForm(prefill?: AbsencePrefill) {
     setNotice(undefined)
     setAbsenceDialog({ isOpen: true, prefill })
   }
@@ -124,6 +125,14 @@ export default function App() {
     if (!result.ok) return setNotice({ tone: 'warning', text: result.error })
     // The rail button unmounts with the Schedule view, so render Recovery first and then move focus to its heading.
     flushSync(() => showView('recovery'))
+    focusHeading()
+  }
+
+  function viewInSchedule(date: IsoDate) {
+    flushSync(() => {
+      showView('schedule')
+      updatePreferences({ weekStart: startOfWeek(date) })
+    })
     focusHeading()
   }
 
@@ -178,8 +187,16 @@ export default function App() {
           {notice && <p className={cn('mt-4 rounded-md border px-3 py-2', NOTICE_CLASS[notice.tone])}>{notice.text}</p>}
         </div>
         <Fragment key={restoreCount}>
-          {activeView === 'schedule' && <ScheduleView attentionItems={items} onFindReplacement={findReplacement} />}
-          {activeView === 'recovery' && <RecoveryView onReportAbsence={() => openAbsenceForm()} onDraftClosed={focusHeading} />}
+          {activeView === 'schedule' && (
+            <ScheduleView
+              attentionItems={items}
+              onFindReplacement={findReplacement}
+              onReportAbsence={(employeeId) => openAbsenceForm({ employeeId })}
+            />
+          )}
+          {activeView === 'recovery' && (
+            <RecoveryView onReportAbsence={() => openAbsenceForm()} onDraftClosed={focusHeading} onViewInSchedule={viewInSchedule} />
+          )}
           {activeView === 'history' && <HistoryView />}
           {activeView === 'employees' && <EmployeesView onDeleted={(text) => setNotice({ tone: 'success', text })} onFocusAfterDelete={focusHeading} />}
           {activeView === 'customers' && <CustomersView onDeleted={(text) => setNotice({ tone: 'success', text })} onFocusAfterDelete={focusHeading} />}

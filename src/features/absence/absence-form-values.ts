@@ -17,7 +17,10 @@ export type AbsenceFormValues = {
   checkedBy: string
 }
 
-export function initialAbsenceFormValues(prefill?: DemoScenario['absence']): AbsenceFormValues {
+/** A demo scenario fills every field; reporting from a schedule row fills only the employee. */
+export type AbsencePrefill = Partial<DemoScenario['absence']>
+
+export function initialAbsenceFormValues(prefill?: AbsencePrefill): AbsenceFormValues {
   const today = DEMO_NOW.slice(0, 10)
   return {
     employeeId: prefill?.employeeId ?? '',

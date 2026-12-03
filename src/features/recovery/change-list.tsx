@@ -1,4 +1,5 @@
 import { formatShortDate } from '@/domain/date-time'
+import { CustomerName } from '@/components/shared/customer-name'
 import type { ScheduleChange } from '@/domain/model'
 import { STATE_PRESENTATION } from '@/features/schedule/state-presentation'
 import { cn } from '@/lib/utils'
@@ -26,7 +27,7 @@ export function ChangeList({ changes }: { changes: ScheduleChange[] }) {
               <p className="shrink-0 font-semibold whitespace-nowrap tabular-nums">
                 {formatShortDate(snapshot.date)} {snapshot.start}–{snapshot.end}
               </p>
-              <p className="min-w-0 flex-1 font-semibold">{snapshot.customerName}</p>
+              <CustomerName className="min-w-0 flex-1 font-semibold">{snapshot.customerName}</CustomerName>
               <p className="text-sm">
                 {namesOrUnassigned(snapshot.originalNames)} →{' '}
                 {change.decision === 'unresolved'
