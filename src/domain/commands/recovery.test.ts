@@ -302,6 +302,34 @@ describe('Find replacement', () => {
     expect(followUpNotifications[2].message).toContain('already told')
   })
 
+  it('keeps offering a follow-up while a pair job is still a cleaner short', () => {
+    const { db: approved, windowJobId } = approvedVille()
+    const db: Database = {
+      ...approved,
+      appointments: approved.appointments.map((appointment) => (appointment.id === windowJobId ? { ...appointment, requiredStaff: 2 } : appointment)),
+    }
+    const { db: started, recoveryId = '' } = expectOk(startReplacement(db, { appointmentId: windowJobId }, ctx))
+    const overridden = expectOk(
+      updateDraft(started, { recoveryId, appointmentId: windowJobId, decision: { kind: 'override', employeeId: 'E-02', reason: 'Mika trained on windows last week' } }, ctx),
+    ).db
+    const halfStaffed = expectOk(approveRecovery(overridden, { recoveryId }, ctx)).db
+
+    expect(appointmentById(halfStaffed, windowJobId).assignedEmployeeIds).toEqual(['E-02'])
+    expect(stateOf(halfStaffed, windowJobId)).toBe('unresolved')
+    expect(replacementLink(halfStaffed, appointmentById(halfStaffed, windowJobId))).toEqual({ absenceId: 'AB-002', parentRecoveryId: recoveryId })
+  })
+
+  it('does not link a job that a recovery fully staffed and a later deletion emptied', () => {
+    const { db, recoveryId = '' } = reportAnna()
+    const [customerA] = activeDraft(db)?.appointmentIds ?? []
+    const approved = expectOk(approveRecovery(db, { recoveryId }, ctx)).db
+    expect(appointmentById(approved, customerA).assignedEmployeeIds).toEqual(['E-02'])
+    const withoutMika = expectOk(deleteEmployee(approved, { employeeId: 'E-02' })).db
+
+    expect(stateOf(withoutMika, customerA)).toBe('unresolved')
+    expect(replacementLink(withoutMika, appointmentById(withoutMika, customerA))).toBeUndefined()
+  })
+
   it('does not message anyone again when a follow-up stays unresolved', () => {
     const { db, windowJobId } = approvedVille()
     const { db: started, recoveryId = '' } = expectOk(startReplacement(db, { appointmentId: windowJobId }, ctx))
