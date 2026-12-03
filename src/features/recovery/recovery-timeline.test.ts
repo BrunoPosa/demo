@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeDraft, planForRecovery, reportAbsence, updateDraft, type CommandResult } from '@/domain/commands/recovery'
+import { activeDraft, approveRecovery, planForRecovery, reportAbsence, startReplacement, updateDraft, type CommandResult } from '@/domain/commands/recovery'
 import type { CommandContext, Customer, Database, RecoveryDecision } from '@/domain/model'
 import { FIXTURE_TIMESTAMP, fixtureAppointment, fixtureDb, fixtureEmployee, fixtureProperty } from '@/domain/test-fixtures'
 import { buildRecoveryTimeline } from './recovery-timeline'
@@ -91,6 +91,18 @@ describe('buildRecoveryTimeline', () => {
 
     expect(blocksOf(timeline, 'AARO')).toEqual([['A-AFFECTED', 'unresolved']])
     expect(blocksOf(timeline, 'BEA')).toEqual([['A-BEA', 'existing']])
+  })
+
+  it('keeps a follow-up’s job in the absent row after an earlier recovery removed them from it', () => {
+    const db = withAaroAbsent()
+    const firstRecovery = activeDraft(db)
+    if (!firstRecovery) throw new Error('No draft')
+    const leftUnresolved = expectOk(updateDraft(db, { recoveryId: firstRecovery.id, appointmentId: 'A-AFFECTED', decision: { kind: 'unresolved' } }, ctx))
+    const approved = expectOk(approveRecovery(leftUnresolved, { recoveryId: firstRecovery.id }, ctx))
+    const followUp = expectOk(startReplacement(approved, { appointmentId: 'A-AFFECTED' }, ctx))
+
+    expect(blocksOf(timelineAfter(followUp, { kind: 'unresolved' }), 'AARO')).toEqual([['A-AFFECTED', 'unresolved']])
+    expect(blocksOf(timelineAfter(followUp), 'AARO')).toEqual([['A-AFFECTED', 'affected']])
   })
 
   it('draws a manual override as a conflicting proposal', () => {

@@ -39,7 +39,8 @@ function blockKind(
 ): TimelineBlockKind | undefined {
   const isAssigned = appointment.assignedEmployeeIds.includes(employeeId)
   if (!item) return isAssigned ? 'existing' : undefined
-  if (isAssigned && employeeId === absentEmployeeId) return item.kind === 'unresolved' ? 'unresolved' : 'affected'
+  // A follow-up's job may already be off the absent employee's schedule; it still belongs in their row.
+  if (employeeId === absentEmployeeId) return item.kind === 'unresolved' ? 'unresolved' : 'affected'
   if (item.kind !== 'unresolved' && item.employeeId === employeeId) {
     return item.kind === 'override' || item.violations.length > 0 ? 'proposed_conflict' : 'proposed'
   }
