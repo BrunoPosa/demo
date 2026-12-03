@@ -45,7 +45,7 @@ describe('Employees', () => {
     await user.click(screen.getByRole('button', { name: 'Delete Mika Korhonen' }))
 
     expect(within(table).queryByRole('rowheader', { name: /Mika Korhonen/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(/Mika Korhonen was deleted\. \d+ appointments now need attention\./)
+    expect(screen.getByRole('status')).toHaveTextContent(/Mika Korhonen was deleted\. \d+ of their appointments now need attention\./)
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
     expect(screen.getByRole('button', { name: /need attention/ })).toBeInTheDocument()
     expect(savedDatabase(storage).employees.some((employee) => employee.id === 'E-02')).toBe(false)

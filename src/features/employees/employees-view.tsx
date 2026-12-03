@@ -17,7 +17,7 @@ export function EmployeesView({ onDeleted, onFocusAfterDelete }: { onDeleted: (m
     onDeleted(
       appointmentCount === 0
         ? `${employeeName(employee)} was deleted.`
-        : `${employeeName(employee)} was deleted. ${plural(appointmentCount, 'appointment')} now need${appointmentCount === 1 ? 's' : ''} attention.`,
+        : `${employeeName(employee)} was deleted. ${appointmentCount} of their appointments now need${appointmentCount === 1 ? 's' : ''} attention.`,
     )
   }
 
