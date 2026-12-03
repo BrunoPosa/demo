@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createSeedDatabase, DEMO_NOW, SUPERVISOR_NAME } from '@/data/seed'
 import { appointmentState, originalAssignment } from '../appointment-state'
 import type { Absence, CommandContext, Database } from '../model'
-import { deleteCustomer, deleteEmployee } from './delete'
+import { attentionItems } from '../attention'
+import { deleteCustomer, deleteEmployee, deleteEmployeeImpact } from './delete'
 import {
   activeDraft,
   approveRecovery,
@@ -352,6 +353,15 @@ describe('deletes', () => {
     expect(stateOf(afterDelete, customerA)).toBe('unresolved')
     expect(afterDelete.scheduleChanges[0].snapshot.newNames).toEqual(['Mika Korhonen'])
     expect(afterDelete.agreements.find((agreement) => agreement.id === 'AG-05')?.substituteEmployeeIds).toEqual([])
+  })
+
+  it('keeps a deleted employee on completed appointments, so only upcoming work needs attention', () => {
+    const db = createSeedDatabase()
+    const afterDelete = expectOk(deleteEmployee(db, { employeeId: 'E-02' })).db
+    const completed = afterDelete.appointments.filter((appointment) => appointment.status === 'completed')
+
+    expect(completed.filter((appointment) => appointment.assignedEmployeeIds.includes('E-02')).length).toBeGreaterThan(0)
+    expect(attentionItems(afterDelete)).toHaveLength(deleteEmployeeImpact(db, 'E-02').appointmentCount)
   })
 
   it('cascades a customer to properties, agreements and appointments, and prunes the draft', () => {
