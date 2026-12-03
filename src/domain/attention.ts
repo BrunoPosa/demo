@@ -62,9 +62,12 @@ const EXPLAIN: Record<AttentionKind, (db: Database, appointment: Appointment) =>
   override: overrideExplanation,
 }
 
-/** The attention item for one appointment, or undefined when nothing needs doing. */
+/**
+ * The attention item for one appointment, or undefined when nothing needs doing.
+ * Only scheduled work can still be recovered; completed and cancelled jobs are records.
+ */
 export function attentionFor(db: Database, appointment: Appointment): AttentionItem | undefined {
-  if (appointment.status === 'cancelled') return undefined
+  if (appointment.status !== 'scheduled') return undefined
   const kind = ATTENTION_KIND_BY_STATE[appointmentState(appointment, db)]
   if (!kind) return undefined
   const { customerName, end } = appointmentContext(db, appointment)
