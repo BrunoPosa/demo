@@ -1,4 +1,5 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
+import { CustomerName } from '@/components/shared/customer-name'
 import { useAppState } from '@/app/use-app-state'
 import {
   AlertDialog,
@@ -20,7 +21,12 @@ import type { PlanItem, RecoveryPlan } from '@/domain/scheduling/planner'
 import { formatPoints } from './score-format'
 import { plural } from '@/lib/utils'
 
-type ApprovalReviewProps = { recovery: Recovery; plan: RecoveryPlan; onApproved: () => void }
+type ApprovalReviewProps = {
+  recovery: Recovery
+  plan: RecoveryPlan
+  headingRef: RefObject<HTMLHeadingElement | null>
+  onApproved: () => void
+}
 
 function proposedNames(db: Database, plan: RecoveryPlan, item: PlanItem): string {
   if (item.kind === 'unresolved') return 'Unresolved'
@@ -46,7 +52,7 @@ function reviewReason(item: PlanItem): string {
   }
 }
 
-export function ApprovalReview({ recovery, plan, onApproved }: ApprovalReviewProps) {
+export function ApprovalReview({ recovery, plan, headingRef, onApproved }: ApprovalReviewProps) {
   const { db, runCommand } = useAppState()
   const [error, setError] = useState<string>()
   const wasApproved = useRef(false)
@@ -67,7 +73,7 @@ export function ApprovalReview({ recovery, plan, onApproved }: ApprovalReviewPro
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4 rounded-lg border p-5">
-      <h3 id={headingId} className="font-heading text-lg font-bold">
+      <h3 id={headingId} ref={headingRef} tabIndex={-1} className="font-heading text-lg font-bold outline-none">
         Review and approve
       </h3>
       <div className="overflow-x-auto">
@@ -89,7 +95,7 @@ export function ApprovalReview({ recovery, plan, onApproved }: ApprovalReviewPro
               return (
                 <tr key={item.appointmentId} className="border-t align-top">
                   <th scope="row" className="py-2 pr-3 font-semibold">
-                    {customerName}
+                    <CustomerName>{customerName}</CustomerName>
                     <span className="block font-normal tabular-nums text-muted-foreground">
                       {formatShortDate(appointment.date)} {appointment.start}–{end}
                     </span>

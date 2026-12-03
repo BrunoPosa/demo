@@ -114,6 +114,33 @@ describe('Absence form', () => {
     expect(screen.getByRole('button', { name: 'Nothing needs attention' })).toBeInTheDocument()
   })
 
+  it('previews the affected appointments before saving and updates as the dates change', async () => {
+    const user = userEvent.setup()
+    renderApp()
+
+    const dialog = await chooseScenario(user, 'Anna is sick on Thursday')
+    const preview = within(dialog).getByRole('region', { name: /Affects 2 appointments/ })
+    expect(within(preview).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Thu 10 Dec 08:30–11:30 · Hannele Rantanen',
+      'Thu 10 Dec 12:15–15:15 · Olli Saarinen',
+    ])
+
+    await setValue(user, within(dialog).getByLabelText('Start date'), '2026-12-13')
+    await setValue(user, within(dialog).getByLabelText('End date'), '2026-12-13')
+    expect(within(dialog).getByRole('region', { name: /No appointments affected/ })).toBeInTheDocument()
+  })
+
+  it('reports an absence from an employee’s schedule row with the employee filled in', async () => {
+    const user = userEvent.setup()
+    renderApp()
+
+    await user.click(screen.getByRole('button', { name: 'Report absence for Ville Lindholm' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Report absence' })
+    expect(within(dialog).getByLabelText('Employee')).toHaveDisplayValue('Ville Lindholm')
+    expect(within(dialog).getByLabelText('Start date')).toHaveValue('2026-12-07')
+  })
+
   it('saves an absence that touches no appointments and says so', async () => {
     const user = userEvent.setup()
     renderApp()
@@ -301,6 +328,10 @@ describe('Recovery decisions', () => {
     expect(timelineLabels('Kaisa Järvinen')).toContain('12:15–15:15, Olli Saarinen, Proposed, breaks rules')
     expect(screen.getByRole('button', { name: 'Approve 2 changes' })).toBeDisabled()
     expect(screen.getByRole('region', { name: 'Review and approve' })).toHaveTextContent('2 choices no longer fit the plan')
+    expect(screen.getByRole('region', { name: 'Plan status' })).toHaveTextContent('2 choices no longer fit the plan')
+
+    await user.click(within(screen.getByRole('region', { name: 'Plan status' })).getByRole('button', { name: 'Go to review' }))
+    expect(screen.getByRole('heading', { name: 'Review and approve' })).toHaveFocus()
 
     await user.click(within(decisionCard('Olli Saarinen')).getByRole('button', { name: 'Accept recommendation' }))
     expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Proposed: Sofia Nieminen')
@@ -364,7 +395,9 @@ describe('Recovery decisions', () => {
     ])
     expect(summary).toHaveTextContent('6 simulated notifications')
 
-    await user.click(mainNavButton('Schedule'))
+    await user.click(within(summary).getByRole('button', { name: 'View in schedule' }))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Schedule')
+    expect(screen.getByRole('heading', { level: 2, name: '7.12.2026 – 13.12.2026' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nothing needs attention' })).toBeInTheDocument()
     const mikaRow = screen.getByRole('rowheader', { name: /Mika Korhonen/ }).closest('tr')
     if (!mikaRow) throw new Error('No row for Mika')

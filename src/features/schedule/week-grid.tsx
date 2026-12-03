@@ -1,10 +1,14 @@
-import { Building2 } from 'lucide-react'
+import { Building2, UserX } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { DEMO_NOW } from '@/data/seed'
 import { formatDayMonth, weekdayOf, type IsoDate } from '@/domain/date-time'
 import { AREA_LABEL, employeeName } from '@/domain/model'
 import { cn } from '@/lib/utils'
 import { AppointmentBlock } from './appointment-block'
 import { ABSENCE_SHADING_CLASS } from './state-presentation'
 import type { ScheduleDay, WeekSchedule } from './week-schedule'
+
+const TODAY = DEMO_NOW.slice(0, 10)
 
 function isWeekend(date: IsoDate): boolean {
   const weekday = weekdayOf(date)
@@ -17,6 +21,7 @@ function DayCell({ day, highlightedAppointmentId }: { day: ScheduleDay; highligh
       className={cn(
         'border-r border-b p-1.5 align-top',
         isWeekend(day.date) && 'bg-muted',
+        day.date === TODAY && 'bg-secondary/60',
         day.absence && ABSENCE_SHADING_CLASS,
       )}
     >
@@ -44,12 +49,18 @@ function DayCell({ day, highlightedAppointmentId }: { day: ScheduleDay; highligh
   )
 }
 
-export function WeekGrid({ schedule, highlightedAppointmentId }: { schedule: WeekSchedule; highlightedAppointmentId?: string }) {
+type WeekGridProps = {
+  schedule: WeekSchedule
+  highlightedAppointmentId?: string
+  onReportAbsence: (employeeId: string) => void
+}
+
+export function WeekGrid({ schedule, highlightedAppointmentId, onReportAbsence }: WeekGridProps) {
   return (
     <table className="w-full min-w-[60rem] table-fixed border-separate border-spacing-0 border-t border-l text-sm">
       <caption className="sr-only">Employee schedule by day</caption>
       <colgroup>
-        <col className="w-36" />
+        <col className="w-44" />
         {schedule.dates.map((date) => (
           <col key={date} className={isWeekend(date) ? 'w-16' : undefined} />
         ))}
@@ -65,9 +76,17 @@ export function WeekGrid({ schedule, highlightedAppointmentId }: { schedule: Wee
               <th
                 key={date}
                 scope="col"
-                className={cn('border-r border-b px-2 py-2 text-left align-top font-medium', isWeekend(date) ? 'bg-muted text-muted-foreground' : 'bg-white')}
+                className={cn(
+                  'border-r border-b px-2 py-2 text-left align-top font-medium',
+                  isWeekend(date) ? 'bg-muted text-muted-foreground' : 'bg-white',
+                  date === TODAY && 'border-t-4 border-t-primary bg-secondary',
+                )}
               >
                 <span className="block tabular-nums">{formatDayMonth(date)}</span>
+                {date === TODAY && ' '}
+                {date === TODAY && (
+                  <span className="mt-1 mr-1 inline-block rounded bg-primary px-1.5 py-0.5 text-[0.7rem] font-bold text-primary-foreground">Today</span>
+                )}
                 {unresolvedCount > 0 && ' '}
                 {unresolvedCount > 0 && (
                   <span className="mt-1 inline-block rounded bg-red-600 px-1.5 py-0.5 text-[0.7rem] font-bold text-white">
@@ -83,8 +102,22 @@ export function WeekGrid({ schedule, highlightedAppointmentId }: { schedule: Wee
         {schedule.rows.map(({ employee, days }) => (
           <tr key={employee.id}>
             <th scope="row" className="sticky left-0 z-10 border-r border-b bg-white px-2 py-2 text-left align-top font-normal">
-              <span className="block font-medium">{employeeName(employee)}</span>
-              <span className="block text-xs text-muted-foreground">{AREA_LABEL[employee.homeArea]}</span>
+              <div className="flex items-start justify-between gap-1">
+                <span className="min-w-0">
+                  <span className="block font-medium">{employeeName(employee)}</span>
+                  <span className="block text-xs text-muted-foreground">{AREA_LABEL[employee.homeArea]}</span>
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Report absence for ${employeeName(employee)}`}
+                  title={`Report absence for ${employeeName(employee)}`}
+                  onClick={() => onReportAbsence(employee.id)}
+                  className="-mt-0.5 -mr-1 shrink-0 text-muted-foreground hover:text-primary"
+                >
+                  <UserX aria-hidden />
+                </Button>
+              </div>
             </th>
             {days.map((day) => (
               <DayCell key={day.date} day={day} highlightedAppointmentId={highlightedAppointmentId} />

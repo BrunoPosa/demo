@@ -12,7 +12,8 @@ export type AttentionItem = {
   date: IsoDate
   start: ClockTime
   kind: AttentionKind
-  title: string
+  end: ClockTime
+  customerName: string
   explanation: string
   canFindReplacement: boolean
 }
@@ -76,7 +77,8 @@ export function attentionFor(db: Database, appointment: Appointment): AttentionI
     date: appointment.date,
     start: appointment.start,
     kind,
-    title: `${customerName} · ${appointment.start}–${end}`,
+    end,
+    customerName,
     explanation: EXPLAIN[kind](db, appointment),
     canFindReplacement: replacementLink(db, appointment) !== undefined,
   }

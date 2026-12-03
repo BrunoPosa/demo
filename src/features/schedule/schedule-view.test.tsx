@@ -53,7 +53,7 @@ describe('Schedule week grid', () => {
     const storage = memoryStorage()
     renderApp(storage)
 
-    expect(dayHeaders()).toEqual(['Mon 7.12.', 'Tue 8.12.', 'Wed 9.12.', 'Thu 10.12.', 'Fri 11.12.', 'Sat 12.12.', 'Sun 13.12.'])
+    expect(dayHeaders()).toEqual(['Mon 7.12. Today', 'Tue 8.12.', 'Wed 9.12.', 'Thu 10.12.', 'Fri 11.12.', 'Sat 12.12.', 'Sun 13.12.'])
     expect(screen.getByRole('rowheader', { name: /Anna Virtanen/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Next week' }))
@@ -135,7 +135,7 @@ describe('Needs attention', () => {
     expect(rail).toHaveTextContent('Assigned to Anna Virtanen, who is absent (Sick leave, Thu 10 Dec).')
     await user.click(within(rail).getByRole('button', { name: 'Show in schedule' }))
 
-    expect(dayHeaders()[0]).toBe('Mon 7.12.')
+    expect(dayHeaders()[0]).toBe('Mon 7.12. Today')
     expect(screen.getByRole('button', { name: 'Hannele Rantanen, 08:30–11:30, Assignee absent' })).toHaveFocus()
   })
 

@@ -1,4 +1,5 @@
 import { ArrowLeftRight, OctagonAlert, PawPrint, ShieldAlert, TriangleAlert, Users, type LucideIcon } from 'lucide-react'
+import { CustomerName } from '@/components/shared/customer-name'
 import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import type { AppointmentState } from '@/domain/appointment-state'
 import { formatDuration } from '@/domain/date-time'
@@ -41,7 +42,7 @@ export function AppointmentBlock({ block, isHighlighted }: { block: ScheduleBloc
               {label}
             </span>
           )}
-          <span className="block truncate text-[0.8rem] font-semibold">{context.customerName}</span>
+          <CustomerName className="block truncate text-[0.8rem] font-semibold">{context.customerName}</CustomerName>
           <span className="block tabular-nums">
             {appointment.start}–{context.end} · {formatDuration(appointment.durationMin)}
           </span>

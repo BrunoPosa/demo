@@ -1,4 +1,5 @@
-import { useId, useMemo, useRef } from 'react'
+import { useId, useMemo, useRef, type RefObject } from 'react'
+import { ArrowDown } from 'lucide-react'
 import { useAppState } from '@/app/use-app-state'
 import {
   AlertDialog,
@@ -17,6 +18,7 @@ import { activeDraft, discardRecovery, planForRecovery } from '@/domain/commands
 import { compareDateTime, formatDayMonth, type IsoDate } from '@/domain/date-time'
 import type { Appointment, Database, Recovery } from '@/domain/model'
 import type { RecoveryPlan } from '@/domain/scheduling/planner'
+import { cn, plural } from '@/lib/utils'
 import { AppointmentDecision } from './appointment-decision'
 import { ApprovalReview } from './approval-review'
 import { ChangeSummary } from './change-summary'
@@ -26,15 +28,16 @@ type RecoveryViewProps = {
   onReportAbsence: () => void
   /** Called once a discarded or approved draft has left the screen, to move focus somewhere stable. */
   onDraftClosed: () => void
+  onViewInSchedule: (date: IsoDate) => void
 }
 
-export function RecoveryView({ onReportAbsence, onDraftClosed }: RecoveryViewProps) {
+export function RecoveryView({ onReportAbsence, onDraftClosed, onViewInSchedule }: RecoveryViewProps) {
   const { db } = useAppState()
   const draft = activeDraft(db)
   const latestApproved = db.recoveries.findLast((recovery) => recovery.status === 'approved')
 
   if (draft) return <DraftRecovery recovery={draft} onDraftClosed={onDraftClosed} />
-  if (latestApproved) return <ChangeSummary recovery={latestApproved} />
+  if (latestApproved) return <ChangeSummary recovery={latestApproved} onViewInSchedule={onViewInSchedule} />
   return (
     <div className="mt-8 rounded-lg border border-dashed px-6 py-12 text-center">
       <h2 className="font-heading text-xl font-bold">No active recovery</h2>
@@ -64,6 +67,7 @@ function DraftRecovery({ recovery, onDraftClosed }: { recovery: Recovery; onDraf
   const { absentEmployeeName, absenceLabel } = recovery.snapshot
   const isEveryAppointmentUnresolved = days.every((day) => day.appointments.every((appointment) => appointmentState(appointment, db) === 'unresolved'))
   const wasDiscarded = useRef(false)
+  const reviewHeadingRef = useRef<HTMLHeadingElement>(null)
 
   function discard() {
     wasDiscarded.current = runCommand((current, ctx) => discardRecovery(current, { recoveryId: recovery.id }, ctx)).ok
@@ -132,13 +136,47 @@ function DraftRecovery({ recovery, onDraftClosed }: { recovery: Recovery; onDraf
               <AffectedDay key={day.date} recoveryId={recovery.id} date={day.date} appointments={day.appointments} plan={plan} />
             ))}
           </section>
-          <ApprovalReview recovery={recovery} plan={plan} onApproved={onDraftClosed} />
+          <PlanStatusBar plan={plan} reviewHeadingRef={reviewHeadingRef} />
+          <ApprovalReview recovery={recovery} plan={plan} headingRef={reviewHeadingRef} onApproved={onDraftClosed} />
         </>
       ) : (
         <p role="alert" className="rounded-md border border-red-600 bg-red-50 px-4 py-3 text-red-950">
           The absence for this recovery no longer exists. Discard the draft and report the absence again.
         </p>
       )}
+    </div>
+  )
+}
+
+/**
+ * Sticks to the bottom of the screen while the supervisor works through long candidate
+ * lists, then docks above the review once they reach it, so the plan's state and the
+ * way to approve are never out of sight.
+ */
+function PlanStatusBar({ plan, reviewHeadingRef }: { plan: RecoveryPlan; reviewHeadingRef: RefObject<HTMLHeadingElement | null> }) {
+  const unfitCount = plan.items.filter((item) => item.kind === 'assigned' && item.violations.length > 0).length
+  const unresolvedCount = plan.items.filter((item) => item.kind === 'unresolved').length
+  const reassignedCount = plan.items.length - unresolvedCount
+
+  return (
+    <div
+      role="region"
+      aria-label="Plan status"
+      className="sticky bottom-3 z-20 -mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur"
+    >
+      <p className="text-sm">
+        <span className="font-semibold">{plural(plan.items.length, 'change')}:</span> {reassignedCount} reassigned,{' '}
+        <span className={cn(unresolvedCount > 0 && 'font-semibold text-red-700')}>{unresolvedCount} unresolved</span>
+        {unfitCount > 0 && (
+          <span className="ml-2 rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white">
+            {unfitCount === 1 ? '1 choice no longer fits the plan' : `${unfitCount} choices no longer fit the plan`}
+          </span>
+        )}
+      </p>
+      <Button size="sm" onClick={() => reviewHeadingRef.current?.focus()}>
+        Go to review
+        <ArrowDown aria-hidden />
+      </Button>
     </div>
   )
 }

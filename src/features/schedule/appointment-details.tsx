@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CustomerName } from '@/components/shared/customer-name'
 import { useAppState } from '@/app/use-app-state'
 import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { attentionFor } from '@/domain/attention'
@@ -33,7 +34,9 @@ export function AppointmentDetails({ block }: { block: ScheduleBlock }) {
   return (
     <DialogContent className="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle className="text-lg font-bold">{context.customerName}</DialogTitle>
+        <DialogTitle className="text-lg font-bold">
+          <CustomerName>{context.customerName}</CustomerName>
+        </DialogTitle>
         <DialogDescription>
           {formatShortDate(appointment.date)} · {appointment.start}–{context.end} ({formatDuration(appointment.durationMin)})
         </DialogDescription>

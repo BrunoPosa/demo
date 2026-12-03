@@ -70,7 +70,9 @@ function epochMinutes(date: IsoDate, minutes: number): number {
 }
 
 /** An absence with times is one continuous interval, such as Thu 12:00 to Fri 10:00. */
-export function absenceOverlaps(absence: Absence, date: IsoDate, startMin: number, endMin: number): boolean {
+export function absenceOverlaps(
+  absence: Pick<Absence, 'status' | 'startDate' | 'startTime' | 'endDate' | 'endTime'>,
+  date: IsoDate, startMin: number, endMin: number): boolean {
   if (absence.status === 'cancelled') return false
   const absenceStart = epochMinutes(absence.startDate, absence.startTime ? toMinutes(absence.startTime) : 0)
   const absenceEnd = epochMinutes(absence.endDate, absence.endTime ? toMinutes(absence.endTime) : 24 * 60)

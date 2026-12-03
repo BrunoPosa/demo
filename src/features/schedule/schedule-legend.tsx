@@ -1,4 +1,5 @@
 import type { AppointmentState } from '@/domain/appointment-state'
+import { CustomerName } from '@/components/shared/customer-name'
 import { cn } from '@/lib/utils'
 import { ABSENCE_SHADING_CLASS, STATE_PRESENTATION } from './state-presentation'
 
@@ -16,6 +17,10 @@ function LegendEntry({ swatchClassName, label }: { swatchClassName: string; labe
 export function ScheduleLegend() {
   return (
     <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+      <li>
+        <CustomerName className="font-semibold text-foreground">Customer</CustomerName>{' '}
+        <span className="text-muted-foreground/70">vs</span> <span className="font-semibold text-foreground">Cleaner</span>
+      </li>
       {LEGEND_STATES.map((state) => (
         <LegendEntry key={state} swatchClassName={STATE_PRESENTATION[state].className} label={STATE_PRESENTATION[state].label} />
       ))}

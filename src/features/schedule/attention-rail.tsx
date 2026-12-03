@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CustomerName } from '@/components/shared/customer-name'
 import { ChevronDown, CircleCheck, PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { AttentionItem, AttentionKind } from '@/domain/attention'
@@ -130,7 +131,9 @@ export function AttentionRail({ items, isOpen, onOpenChange, onShowInSchedule, o
                             <span className={cn('rounded px-1.5 py-0.5 text-[0.65rem] font-bold tracking-wide uppercase', KIND_BADGE_CLASS[item.kind])}>
                               {KIND_LABEL[item.kind]}
                             </span>
-                            <span className="font-medium">{item.title}</span>
+                            <span className="font-medium">
+                              <CustomerName>{item.customerName}</CustomerName> · {item.start}–{item.end}
+                            </span>
                           </button>
                           {isItemExpanded && (
                             <div id={detailsId} className="flex flex-col gap-2 px-2 pb-2 text-sm">

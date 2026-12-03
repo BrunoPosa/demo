@@ -14,9 +14,10 @@ import { buildWeekSchedule } from './week-schedule'
 type ScheduleViewProps = {
   attentionItems: AttentionItem[]
   onFindReplacement: (item: AttentionItem) => void
+  onReportAbsence: (employeeId: string) => void
 }
 
-export function ScheduleView({ attentionItems, onFindReplacement }: ScheduleViewProps) {
+export function ScheduleView({ attentionItems, onFindReplacement, onReportAbsence }: ScheduleViewProps) {
   const { db, preferences, updatePreferences } = useAppState()
   const weekStart = SEEDED_WEEK_STARTS.find((seeded) => seeded === preferences.weekStart) ?? DEMO_WEEK_START
   const weekIndex = SEEDED_WEEK_STARTS.indexOf(weekStart)
@@ -71,7 +72,7 @@ export function ScheduleView({ attentionItems, onFindReplacement }: ScheduleView
           {db.employees.length === 0 ? (
             <EmptyRecords title="No employees to schedule" />
           ) : (
-            <WeekGrid schedule={schedule} highlightedAppointmentId={highlight?.appointmentId} />
+            <WeekGrid schedule={schedule} highlightedAppointmentId={highlight?.appointmentId} onReportAbsence={onReportAbsence} />
           )}
         </div>
         <AttentionRail
