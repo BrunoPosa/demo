@@ -16,6 +16,7 @@ export function DemoScenarios({ onChoose }: { onChoose: (scenario: DemoScenario)
               <button
                 type="button"
                 onClick={() => onChoose(scenario)}
+                title={scenario.description}
                 className="rounded px-2.5 py-1 text-sm font-medium ring-1 ring-white/50 transition-colors hover:bg-white hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 {scenario.label}

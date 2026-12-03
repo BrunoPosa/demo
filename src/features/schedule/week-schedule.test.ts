@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createSeedDatabase, DEMO_NOW, DEMO_WEEK_START, SUPERVISOR_NAME } from '@/data/seed'
-import { approveRecovery, reportAbsence, type CommandResult } from '@/domain/commands/recovery'
+import { approveRecovery, reportAbsence, startReplacement, type CommandResult } from '@/domain/commands/recovery'
 import type { CommandContext, Database } from '@/domain/model'
 import { buildWeekSchedule } from './week-schedule'
 
@@ -65,6 +65,19 @@ describe('buildWeekSchedule', () => {
     expect(wednesday.officeVisits).toEqual([])
     expect(schedule.unresolvedCountByDate['2026-12-09']).toBe(1)
     expect(schedule.unresolvedCountByDate['2026-12-10']).toBe(0)
+  })
+
+  it('keeps the window job in Ville’s row after a follow-up also leaves it unresolved', () => {
+    const { db, recoveryId = '' } = expectOk(
+      reportAbsence(createSeedDatabase(), { employeeId: 'E-07', startDate: '2026-12-09', endDate: '2026-12-09', reason: 'sick_leave' }, ctx),
+    )
+    const approved = expectOk(approveRecovery(db, { recoveryId }, ctx)).db
+    const windowJobId = approved.scheduleChanges[0].appointmentId
+    const { db: started, recoveryId: followUpId = '' } = expectOk(startReplacement(approved, { appointmentId: windowJobId }, ctx))
+    const stillUnresolved = expectOk(approveRecovery(started, { recoveryId: followUpId }, ctx)).db
+    const wednesday = dayOf(rowOf(buildWeekSchedule(stillUnresolved, DEMO_WEEK_START), 'Ville'), '2026-12-09')
+
+    expect(wednesday.blocks).toEqual([expect.objectContaining({ state: 'unresolved', originalNames: ['Ville Lindholm'] })])
   })
 
   it('moves a reassigned job to the new cleaner’s row with its original cleaner', () => {

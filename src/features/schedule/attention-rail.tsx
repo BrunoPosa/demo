@@ -26,6 +26,7 @@ type AttentionRailProps = {
   isOpen: boolean
   onOpenChange: (isOpen: boolean) => void
   onShowInSchedule: (item: AttentionItem) => void
+  onFindReplacement: (item: AttentionItem) => void
 }
 
 function groupByDate(items: AttentionItem[]): [IsoDate, AttentionItem[]][] {
@@ -34,7 +35,7 @@ function groupByDate(items: AttentionItem[]): [IsoDate, AttentionItem[]][] {
   return [...groups]
 }
 
-export function AttentionRail({ items, isOpen, onOpenChange, onShowInSchedule }: AttentionRailProps) {
+export function AttentionRail({ items, isOpen, onOpenChange, onShowInSchedule, onFindReplacement }: AttentionRailProps) {
   // Dates the user toggled away from their default (large groups start collapsed).
   const [toggledDates, setToggledDates] = useState<ReadonlySet<IsoDate>>(new Set())
   const [expandedItemId, setExpandedItemId] = useState<string>()
@@ -134,9 +135,16 @@ export function AttentionRail({ items, isOpen, onOpenChange, onShowInSchedule }:
                           {isItemExpanded && (
                             <div id={detailsId} className="flex flex-col gap-2 px-2 pb-2 text-sm">
                               <p>{item.explanation}</p>
-                              <Button size="sm" variant="secondary" className="self-start" onClick={() => onShowInSchedule(item)}>
-                                Show in schedule
-                              </Button>
+                              <div className="flex flex-wrap gap-2">
+                                <Button size="sm" variant="secondary" onClick={() => onShowInSchedule(item)}>
+                                  Show in schedule
+                                </Button>
+                                {item.canFindReplacement && (
+                                  <Button size="sm" onClick={() => onFindReplacement(item)}>
+                                    Find replacement
+                                  </Button>
+                                )}
+                              </div>
                             </div>
                           )}
                         </li>

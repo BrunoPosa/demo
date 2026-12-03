@@ -20,6 +20,13 @@ function withAnnaAbsent(): Database {
   return expectOk(reportAbsence(createSeedDatabase(), { employeeId: 'E-01', startDate: '2026-12-10', endDate: '2026-12-10', reason: 'sick_leave' }, ctx)).db
 }
 
+function approvedVille(): Database {
+  const { db, recoveryId = '' } = expectOk(
+    reportAbsence(createSeedDatabase(), { employeeId: 'E-07', startDate: '2026-12-09', endDate: '2026-12-09', reason: 'sick_leave' }, ctx),
+  )
+  return expectOk(approveRecovery(db, { recoveryId }, ctx)).db
+}
+
 function savedStorage(db: Database) {
   return memoryStorage({ [DATABASE_KEY]: JSON.stringify(db) })
 }
@@ -91,10 +98,7 @@ describe('Schedule week grid', () => {
   })
 
   it('shows an unresolved job in its original row and counts it in the day header', () => {
-    const { db, recoveryId = '' } = expectOk(
-      reportAbsence(createSeedDatabase(), { employeeId: 'E-07', startDate: '2026-12-09', endDate: '2026-12-09', reason: 'sick_leave' }, ctx),
-    )
-    renderApp(savedStorage(expectOk(approveRecovery(db, { recoveryId }, ctx)).db))
+    renderApp(savedStorage(approvedVille()))
 
     expect(screen.getByRole('columnheader', { name: 'Wed 9.12. 1 unresolved' })).toBeInTheDocument()
     const villeRow = screen.getByRole('rowheader', { name: /Ville Lindholm/ }).closest('tr')
@@ -149,6 +153,46 @@ describe('Needs attention', () => {
     expect(screen.queryByRole('complementary', { name: /Needs attention/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Needs attention (2)' }))
     expect(screen.getByRole('complementary', { name: /Needs attention/ })).toBeInTheDocument()
+  })
+
+  it('starts a follow-up recovery for the unresolved window job with Find replacement', async () => {
+    const user = userEvent.setup()
+    renderApp(savedStorage(approvedVille()))
+
+    const rail = screen.getByRole('complementary', { name: /Needs attention/ })
+    await user.click(within(rail).getByRole('button', { name: /Anu Hyvönen · 10:00–13:00/ }))
+    await user.click(within(rail).getByRole('button', { name: 'Find replacement' }))
+
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading).toHaveTextContent('Recovery')
+    expect(heading).toHaveFocus()
+    expect(screen.getByText(/Follow-up to/)).toHaveTextContent('Recovery R-002 · Draft · Follow-up to R-001')
+    const appointments = within(screen.getByRole('region', { name: 'Wed 9.12.' })).getAllByRole('listitem')
+    expect(appointments).toHaveLength(1)
+    expect(appointments[0]).toHaveTextContent('Anu Hyvönen')
+    expect(appointments[0]).toHaveTextContent('Unassigned')
+    const reviewRow = within(screen.getByRole('table', { name: /Original and proposed/ })).getByRole('row', { name: /Anu Hyvönen/ })
+    expect(within(reviewRow).getAllByRole('cell')[0]).toHaveTextContent('Unassigned')
+
+    await user.click(screen.getByRole('button', { name: 'Discard draft' }))
+    const confirmation = screen.getByRole('alertdialog', { name: /Discard/ })
+    expect(confirmation).toHaveTextContent('stays unresolved in the schedule')
+    expect(confirmation).not.toHaveTextContent('conflicts')
+  })
+
+  it('explains why Find replacement cannot start while another draft is active', async () => {
+    const user = userEvent.setup()
+    const withAnnaDraft = expectOk(
+      reportAbsence(approvedVille(), { employeeId: 'E-01', startDate: '2026-12-10', endDate: '2026-12-10', reason: 'sick_leave' }, ctx),
+    ).db
+    renderApp(savedStorage(withAnnaDraft))
+
+    const rail = screen.getByRole('complementary', { name: /Needs attention/ })
+    await user.click(within(rail).getByRole('button', { name: /Anu Hyvönen · 10:00–13:00/ }))
+    await user.click(within(rail).getByRole('button', { name: 'Find replacement' }))
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Schedule')
+    expect(screen.getByRole('status')).toHaveTextContent('Finish or discard the current recovery draft first.')
   })
 
   it('starts a day group with more than five items collapsed', async () => {

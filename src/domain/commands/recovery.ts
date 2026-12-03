@@ -1,8 +1,10 @@
+import { appointmentState } from '../appointment-state'
 import { compareDateTime, formatShortDate, toMinutes, type ClockTime, type IsoDate } from '../date-time'
 import {
   employeeName,
   type Absence,
   type AbsenceReason,
+  type Appointment,
   type CommandContext,
   type Database,
   type Notification,
@@ -13,7 +15,7 @@ import {
 } from '../model'
 import { absenceLabel, appointmentContext, nameOf } from '../lookups'
 import { notificationsForChange } from '../notifications'
-import { absenceOverlaps } from '../scheduling/constraints'
+import { absenceDuringAppointment, absenceOverlaps } from '../scheduling/constraints'
 import { planRecovery, type PlanItem, type RecoveryPlan } from '../scheduling/planner'
 import { appointmentEndMin } from '../scheduling/working-time'
 import { nextId, nextIds } from './ids'
@@ -29,6 +31,8 @@ export type ReportAbsenceInput = {
   reason: AbsenceReason
   verification?: { method: 'certificate_seen' | 'supervisor_approved'; by: string }
 }
+
+const DRAFT_ACTIVE_ERROR = 'Finish or discard the current recovery draft first.'
 
 export function activeDraft(db: Database): Recovery | undefined {
   return db.recoveries.find((recovery) => recovery.status === 'draft')
@@ -73,7 +77,7 @@ function validateAbsenceInput(db: Database, input: ReportAbsenceInput): string |
  * absent employee until approval, so they surface as conflicts.
  */
 export function reportAbsence(db: Database, input: ReportAbsenceInput, ctx: CommandContext): CommandResult {
-  if (activeDraft(db)) return { ok: false, error: 'Finish or discard the current recovery draft first.' }
+  if (activeDraft(db)) return { ok: false, error: DRAFT_ACTIVE_ERROR }
   const invalid = validateAbsenceInput(db, input)
   if (invalid) return { ok: false, error: invalid }
 
@@ -132,6 +136,64 @@ export function reportAbsence(db: Database, input: ReportAbsenceInput, ctx: Comm
     createdAt: ctx.now,
   }
   return { ok: true, db: { ...withAbsence, recoveries: [...withAbsence.recoveries, recovery] }, recoveryId: recovery.id }
+}
+
+export type ReplacementLink = { absenceId: string; parentRecoveryId?: string }
+
+/**
+ * The absence a "Find replacement" follow-up recovers from. An unresolved job
+ * links through its latest approved change; an absent assignee links through
+ * the absence itself. Other states have nothing to recover.
+ */
+export function replacementLink(db: Database, appointment: Appointment): ReplacementLink | undefined {
+  const state = appointmentState(appointment, db)
+  if (state === 'unresolved') {
+    const latest = db.scheduleChanges.findLast((change) => change.appointmentId === appointment.id && change.status === 'approved')
+    const recovery = db.recoveries.find((candidate) => candidate.id === latest?.recoveryId)
+    // Only a change that itself left the job short links back; a job emptied later (e.g. by a deletion) has no absence behind it.
+    if (!latest || latest.newEmployeeIds.length >= appointment.requiredStaff || !recovery) return undefined
+    return { absenceId: recovery.absenceId, parentRecoveryId: recovery.id }
+  }
+  if (state === 'conflict') {
+    const absence = appointment.assignedEmployeeIds
+      .map((employeeId) => absenceDuringAppointment(db, employeeId, appointment))
+      .find((candidate) => candidate !== undefined)
+    if (!absence) return undefined
+    const parent = db.recoveries.findLast(
+      (recovery) => recovery.status !== 'draft' && recovery.absenceId === absence.id && recovery.appointmentIds.includes(appointment.id),
+    )
+    return parent ? { absenceId: absence.id, parentRecoveryId: parent.id } : { absenceId: absence.id }
+  }
+  return undefined
+}
+
+/** Opens a draft recovery for one appointment, linked to its absence and the recovery it follows up. */
+export function startReplacement(db: Database, input: { appointmentId: string }, ctx: CommandContext): CommandResult {
+  if (activeDraft(db)) return { ok: false, error: DRAFT_ACTIVE_ERROR }
+  const appointment = db.appointments.find((candidate) => candidate.id === input.appointmentId)
+  const link = appointment && replacementLink(db, appointment)
+  const absence = link && db.absences.find((candidate) => candidate.id === link.absenceId)
+  if (!appointment || !link || !absence) return { ok: false, error: 'This appointment has no absence to recover from.' }
+
+  const absentName = nameOf(db, absence.employeeId)
+  const target = `${appointmentContext(db, appointment).customerName} ${formatShortDate(appointment.date)}`
+  const startedText = link.parentRecoveryId
+    ? `Find replacement started for ${target}, follow-up to ${link.parentRecoveryId}`
+    : `Find replacement started for ${target}, for ${absentName}’s absence`
+  const appointmentIds = [appointment.id]
+  const plan = planRecovery(db, appointmentIds, absence.employeeId, {})
+  const recovery: Recovery = {
+    id: nextId('R', db.recoveries),
+    absenceId: absence.id,
+    ...(link.parentRecoveryId ? { parentRecoveryId: link.parentRecoveryId } : {}),
+    appointmentIds,
+    status: 'draft',
+    decisions: {},
+    events: [event(ctx, 'replacement_started', startedText), event(ctx, 'recommendations_generated', planSummary(plan))],
+    snapshot: { absentEmployeeName: absentName, absenceLabel: absenceLabel(absence) },
+    createdAt: ctx.now,
+  }
+  return { ok: true, db: { ...db, recoveries: [...db.recoveries, recovery] }, recoveryId: recovery.id }
 }
 
 function decisionText(db: Database, appointmentLabel: string, decision: RecoveryDecision | null): string {

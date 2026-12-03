@@ -3,17 +3,27 @@ import { flushSync } from 'react-dom'
 import { CircleCheck, TriangleAlert, UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { DemoScenario } from '@/data/seed'
-import { attentionItems } from '@/domain/attention'
+import { attentionItems, type AttentionItem } from '@/domain/attention'
+import { startReplacement } from '@/domain/commands/recovery'
 import { AbsenceDialog } from '@/features/absence/absence-dialog'
 import { DemoScenarios } from '@/features/absence/demo-scenarios'
+import { HistoryView } from '@/features/history/history-view'
 import { RecoveryView } from '@/features/recovery/recovery-view'
 import { ATTENTION_HEADING_ID } from '@/features/schedule/attention-rail'
 import { ScheduleView } from '@/features/schedule/schedule-view'
+import { cn } from '@/lib/utils'
 import { useAppState } from './use-app-state'
 
 type View = 'schedule' | 'recovery' | 'history'
 
 type AbsenceDialogState = { isOpen: boolean; prefill?: DemoScenario['absence'] }
+
+type Notice = { tone: 'success' | 'warning'; text: string }
+
+const NOTICE_CLASS: Record<Notice['tone'], string> = {
+  success: 'border-emerald-600/40 bg-emerald-50 text-emerald-950',
+  warning: 'border-amber-600 bg-amber-50 text-amber-950',
+}
 
 type ViewEntry = {
   view: View
@@ -44,12 +54,12 @@ const VIEWS: ReadonlyArray<ViewEntry> = [
 ]
 
 export default function App() {
-  const { db, updatePreferences } = useAppState()
+  const { db, updatePreferences, runCommand } = useAppState()
   const [activeView, setActiveView] = useState<View>('schedule')
   const { heading, question } = VIEWS.find((entry) => entry.view === activeView) ?? VIEWS[0]
   const items = useMemo(() => attentionItems(db), [db])
   const [absenceDialog, setAbsenceDialog] = useState<AbsenceDialogState>({ isOpen: false })
-  const [notice, setNotice] = useState<string>()
+  const [notice, setNotice] = useState<Notice>()
   const headingRef = useRef<HTMLHeadingElement>(null)
   // Set when the absence dialog should hand focus to the new view's heading instead of the button that opened it.
   const shouldFocusHeadingOnClose = useRef(false)
@@ -73,11 +83,19 @@ export default function App() {
   function handleReported(recoveryId: string | undefined) {
     if (recoveryId) return goToRecovery()
     setAbsenceDialog({ isOpen: false })
-    setNotice('Absence saved. No appointments were affected.')
+    setNotice({ tone: 'success', text: 'Absence saved. No appointments were affected.' })
   }
 
   function focusHeading() {
     headingRef.current?.focus()
+  }
+
+  function findReplacement(item: AttentionItem) {
+    const result = runCommand((current, ctx) => startReplacement(current, { appointmentId: item.appointmentId }, ctx))
+    if (!result.ok) return setNotice({ tone: 'warning', text: result.error })
+    // The rail button unmounts with the Schedule view, so render Recovery first and then move focus to its heading.
+    flushSync(() => showView('recovery'))
+    focusHeading()
   }
 
   function openAttention() {
@@ -137,10 +155,11 @@ export default function App() {
         </h1>
         <p className="mt-2 text-muted-foreground">{question}</p>
         <div role="status">
-          {notice && <p className="mt-4 rounded-md border border-emerald-600/40 bg-emerald-50 px-3 py-2 text-emerald-950">{notice}</p>}
+          {notice && <p className={cn('mt-4 rounded-md border px-3 py-2', NOTICE_CLASS[notice.tone])}>{notice.text}</p>}
         </div>
-        {activeView === 'schedule' && <ScheduleView attentionItems={items} />}
-        {activeView === 'recovery' && <RecoveryView onReportAbsence={() => openAbsenceForm()} onDiscarded={focusHeading} />}
+        {activeView === 'schedule' && <ScheduleView attentionItems={items} onFindReplacement={findReplacement} />}
+        {activeView === 'recovery' && <RecoveryView onReportAbsence={() => openAbsenceForm()} onDraftClosed={focusHeading} />}
+        {activeView === 'history' && <HistoryView />}
       </main>
       <AbsenceDialog
         isOpen={absenceDialog.isOpen}

@@ -35,6 +35,14 @@ function absenceOnDate(absence: Absence, date: IsoDate): DayAbsence {
   return { label: reason, isPartialDay: false }
 }
 
+export function employeeAbsenceOn(db: Database, employeeId: string, date: IsoDate): DayAbsence | undefined {
+  const absence = db.absences.find(
+    (candidate) =>
+      candidate.employeeId === employeeId && candidate.status !== 'cancelled' && candidate.startDate <= date && date <= candidate.endDate,
+  )
+  return absence ? absenceOnDate(absence, date) : undefined
+}
+
 /**
  * An appointment sits in each assignee's row; an unresolved one also stays in
  * the row of the employee it was taken from, so it never silently disappears.
@@ -61,20 +69,14 @@ export function buildWeekSchedule(db: Database, weekStart: IsoDate): WeekSchedul
   const rows = db.employees.map((employee) => ({
     employee,
     days: dates.map((date): ScheduleDay => {
-      const absence = db.absences.find(
-        (candidate) =>
-          candidate.employeeId === employee.id &&
-          candidate.status !== 'cancelled' &&
-          candidate.startDate <= date &&
-          date <= candidate.endDate,
-      )
+      const absence = employeeAbsenceOn(db, employee.id, date)
       return {
         date,
         blocks: blocks.filter((block) => block.appointment.date === date && rowEmployeeIds.get(block)?.includes(employee.id)),
         officeVisits: db.workTimeEntries
           .filter((entry) => entry.employeeId === employee.id && entry.date === date && entry.status !== 'cancelled')
           .sort((a, b) => compareDateTime(a, b)),
-        ...(absence ? { absence: absenceOnDate(absence, date) } : {}),
+        ...(absence ? { absence } : {}),
       }
     }),
   }))

@@ -53,6 +53,7 @@ describe('attentionItems', () => {
         kind: 'absent_assignee',
         title: 'Hannele Rantanen · 08:30–11:30',
         explanation: 'Assigned to Anna Virtanen, who is absent (Sick leave, Thu 10 Dec).',
+        canFindReplacement: true,
       },
       {
         appointmentId: expect.any(String),
@@ -61,6 +62,7 @@ describe('attentionItems', () => {
         kind: 'absent_assignee',
         title: 'Olli Saarinen · 12:15–15:15',
         explanation: 'Assigned to Anna Virtanen, who is absent (Sick leave, Thu 10 Dec).',
+        canFindReplacement: true,
       },
     ])
   })
@@ -69,7 +71,7 @@ describe('attentionItems', () => {
     const items = attentionItems(approvedVille())
 
     expect(items).toHaveLength(1)
-    expect(items[0]).toMatchObject({ date: '2026-12-09', kind: 'unresolved' })
+    expect(items[0]).toMatchObject({ date: '2026-12-09', kind: 'unresolved', canFindReplacement: true })
     expect(items[0].explanation).toBe(
       'Unresolved: originally Ville Lindholm. No feasible replacement: 8 missing window cleaning skill, 1 already booked at that time.',
     )
@@ -88,6 +90,7 @@ describe('attentionItems', () => {
         appointmentId: customerB,
         kind: 'override',
         explanation: 'Manual override: Laura agreed to stay late. Breaks: Available only until 13:00 on Thursdays.',
+        canFindReplacement: false,
       }),
     ])
   })
@@ -109,7 +112,9 @@ describe('attentionItems', () => {
     const seed = createSeedDatabase()
     const appointment = findAppointment(seed, '2026-12-10', '13:00')
 
-    expect(attentionItems(unassign(seed, appointment.id))[0].explanation).toBe('Unresolved: needs 1 cleaner, none assigned.')
+    const [item] = attentionItems(unassign(seed, appointment.id))
+    expect(item.explanation).toBe('Unresolved: needs 1 cleaner, none assigned.')
+    expect(item.canFindReplacement).toBe(false)
   })
 
   it('skips cancelled appointments', () => {

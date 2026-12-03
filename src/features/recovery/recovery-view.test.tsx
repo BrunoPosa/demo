@@ -31,6 +31,35 @@ function dayGroup(name: string) {
   return screen.getByRole('region', { name })
 }
 
+async function reportScenario(user: UserEvent, label: string) {
+  await user.click(within(await chooseScenario(user, label)).getByRole('button', { name: 'Save absence' }))
+}
+
+function decisionCard(customerName: string) {
+  return screen.getByRole('listitem', { name: customerName })
+}
+
+function outcomeOf(customerName: string) {
+  return within(decisionCard(customerName)).getByRole('group', { name: 'Plan outcome' })
+}
+
+function candidateNames(customerName: string, table: 'Top candidates' | 'Cannot take this job') {
+  const candidates = within(decisionCard(customerName)).getByRole('table', { name: new RegExp(table) })
+  return within(candidates)
+    .getAllByRole('rowheader')
+    .map((header) => header.textContent)
+}
+
+function timelineRow(employeeName: string) {
+  return within(screen.getByRole('region', { name: /Recovery timeline/ })).getByRole('list', { name: employeeName })
+}
+
+function timelineLabels(employeeName: string) {
+  return within(timelineRow(employeeName))
+    .queryAllByRole('listitem')
+    .map((block) => block.getAttribute('aria-label'))
+}
+
 describe('Absence form', () => {
   it('prefills Anna’s Thursday scenario', async () => {
     const user = userEvent.setup()
@@ -215,5 +244,164 @@ describe('Recovery draft', () => {
     await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'Report absence' }))
 
     expect(screen.getByRole('dialog', { name: 'Report absence' })).toBeInTheDocument()
+  })
+})
+
+describe('Recovery decisions', () => {
+  it('recommends Mika for Customer A and Sofia for Customer B with reasons and rejected cleaners', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await reportScenario(user, 'Anna is sick on Thursday')
+
+    expect(outcomeOf('Hannele Rantanen')).toHaveTextContent('Proposed: Mika Korhonen')
+    expect(outcomeOf('Hannele Rantanen')).toHaveTextContent('Recommended')
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Proposed: Sofia Nieminen')
+    expect(candidateNames('Hannele Rantanen', 'Top candidates')).toEqual([expect.stringContaining('Mika Korhonen'), expect.stringContaining('Laura Mäkelä')])
+    expect(candidateNames('Olli Saarinen', 'Top candidates')).toEqual([expect.stringContaining('Sofia Nieminen'), expect.stringContaining('Juha Laine')])
+    expect(within(decisionCard('Hannele Rantanen')).getByRole('table', { name: /Top candidates/ })).toHaveTextContent('The customer’s preferred substitute')
+    expect(within(decisionCard('Olli Saarinen')).getByRole('row', { name: /Juha Laine/ })).toHaveTextContent('45 min additional travel')
+    expect(within(decisionCard('Olli Saarinen')).getByRole('row', { name: /Laura Mäkelä/ })).toHaveTextContent('Available only until 13:00 on Thursdays')
+    expect(within(decisionCard('Hannele Rantanen')).getByRole('row', { name: /Elina Heikkinen/ })).toHaveTextContent('Allergic to cats (property has 2 cats)')
+
+    expect(timelineLabels('Anna Virtanen')).toEqual(['08:30–11:30, Hannele Rantanen, Assignee absent', '12:15–15:15, Olli Saarinen, Assignee absent'])
+    expect(timelineLabels('Mika Korhonen')).toContain('08:30–11:30, Hannele Rantanen, Proposed')
+    expect(timelineLabels('Sofia Nieminen')).toContain('12:15–15:15, Olli Saarinen, Proposed')
+    expect(screen.getByRole('button', { name: 'Approve 2 changes' })).toBeEnabled()
+  })
+
+  it('switches Customer B to another candidate and back to the recommendation', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await reportScenario(user, 'Anna is sick on Thursday')
+
+    await user.click(within(decisionCard('Olli Saarinen')).getByRole('button', { name: 'Choose Juha Laine' }))
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Proposed: Juha Laine')
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Your choice')
+    expect(timelineLabels('Juha Laine')).toContain('12:15–15:15, Olli Saarinen, Proposed')
+    expect(timelineLabels('Sofia Nieminen')).not.toContain('12:15–15:15, Olli Saarinen, Proposed')
+
+    await user.click(within(decisionCard('Olli Saarinen')).getByRole('button', { name: 'Accept recommendation' }))
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Proposed: Sofia Nieminen')
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Recommended')
+  })
+
+  it('flags two choices that cannot both fit and blocks approval until one changes', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await reportScenario(user, 'Anna is sick next Thursday')
+
+    await user.click(within(decisionCard('Hannele Rantanen')).getByRole('button', { name: 'Choose Kaisa Järvinen' }))
+    expect(outcomeOf('Hannele Rantanen')).toHaveTextContent('Proposed: Kaisa Järvinen')
+    expect(screen.getByRole('button', { name: 'Approve 2 changes' })).toBeEnabled()
+
+    await user.click(within(decisionCard('Olli Saarinen')).getByRole('button', { name: 'Choose Kaisa Järvinen' }))
+    expect(outcomeOf('Hannele Rantanen')).toHaveTextContent('Conflict: Kaisa Järvinen no longer fits the plan')
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Conflict: Kaisa Järvinen no longer fits the plan')
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('no 30-min break')
+    expect(timelineLabels('Kaisa Järvinen')).toContain('12:15–15:15, Olli Saarinen, Proposed, breaks rules')
+    expect(screen.getByRole('button', { name: 'Approve 2 changes' })).toBeDisabled()
+    expect(screen.getByRole('region', { name: 'Review and approve' })).toHaveTextContent('2 choices no longer fit the plan')
+
+    await user.click(within(decisionCard('Olli Saarinen')).getByRole('button', { name: 'Accept recommendation' }))
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Proposed: Sofia Nieminen')
+    expect(outcomeOf('Hannele Rantanen')).toHaveTextContent('Proposed: Kaisa Järvinen')
+    expect(screen.getByRole('button', { name: 'Approve 2 changes' })).toBeEnabled()
+  })
+
+  it('leaves an appointment unresolved on request', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await reportScenario(user, 'Anna is sick on Thursday')
+
+    await user.click(within(decisionCard('Olli Saarinen')).getByRole('button', { name: 'Leave unresolved' }))
+
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Unresolved')
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Left unresolved by the supervisor')
+    expect(timelineLabels('Anna Virtanen')).toContain('12:15–15:15, Olli Saarinen, Unresolved')
+    expect(timelineLabels('Sofia Nieminen')).not.toContain('12:15–15:15, Olli Saarinen, Proposed')
+    expect(screen.getByRole('region', { name: 'Review and approve' })).toHaveTextContent('1 reassigned, 1 unresolved')
+  })
+
+  it('requires a reason and an explicit confirmation for a manual override', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await reportScenario(user, 'Anna is sick on Thursday')
+
+    await user.click(within(decisionCard('Hannele Rantanen')).getByRole('button', { name: 'Override with Elina Heikkinen' }))
+    const dialog = screen.getByRole('dialog', { name: 'Override with Elina Heikkinen' })
+    expect(dialog).toHaveTextContent('Allergic to cats (property has 2 cats)')
+    const confirm = within(dialog).getByRole('button', { name: 'Confirm override' })
+    expect(confirm).toBeDisabled()
+    await user.type(within(dialog).getByLabelText('Reason for override'), 'Cats stay in the bedroom during the visit')
+    expect(confirm).toBeDisabled()
+    await user.click(within(dialog).getByRole('checkbox'))
+    expect(confirm).toBeEnabled()
+    await user.click(confirm)
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(outcomeOf('Hannele Rantanen')).toHaveTextContent('Manual override: Elina Heikkinen')
+    expect(outcomeOf('Hannele Rantanen')).toHaveTextContent('Cats stay in the bedroom during the visit')
+    expect(outcomeOf('Hannele Rantanen')).toHaveTextContent('Allergic to cats (property has 2 cats)')
+    expect(timelineLabels('Elina Heikkinen')).toContain('08:30–11:30, Hannele Rantanen, Proposed, breaks rules')
+    expect(screen.getByRole('button', { name: 'Approve 2 changes' })).toBeEnabled()
+  })
+
+  it('approves after confirmation, then shows the change summary and the reassigned schedule', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await reportScenario(user, 'Anna is sick on Thursday')
+
+    await user.click(screen.getByRole('button', { name: 'Approve 2 changes' }))
+    const confirmation = screen.getByRole('alertdialog', { name: 'Approve 2 changes?' })
+    expect(confirmation).toHaveTextContent('No real email or SMS is sent')
+    await user.click(within(confirmation).getByRole('button', { name: 'Approve 2 changes' }))
+
+    const summary = screen.getByRole('region', { name: 'Change summary' })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    expect(within(within(summary).getByRole('list', { name: 'Changes' })).getAllByRole('listitem').map((change) => change.textContent)).toEqual([
+      expect.stringMatching(/Hannele Rantanen.*Anna Virtanen → Mika Korhonen/),
+      expect.stringMatching(/Olli Saarinen.*Anna Virtanen → Sofia Nieminen/),
+    ])
+    expect(summary).toHaveTextContent('6 simulated notifications')
+
+    await user.click(mainNavButton('Schedule'))
+    expect(screen.getByRole('button', { name: 'Nothing needs attention' })).toBeInTheDocument()
+    const mikaRow = screen.getByRole('rowheader', { name: /Mika Korhonen/ }).closest('tr')
+    if (!mikaRow) throw new Error('No row for Mika')
+    const block = within(mikaRow).getByRole('button', { name: 'Hannele Rantanen, 08:30–11:30, Reassigned' })
+    expect(block).toHaveTextContent('Originally Anna Virtanen')
+  })
+
+  it('keeps Ville’s window job unresolved and still lets the supervisor approve it', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await reportScenario(user, 'Ville is sick on Wednesday')
+
+    expect(outcomeOf('Anu Hyvönen')).toHaveTextContent('Unresolved')
+    expect(outcomeOf('Anu Hyvönen')).toHaveTextContent('No feasible replacement')
+    expect(within(decisionCard('Anu Hyvönen')).queryByRole('table', { name: /Top candidates/ })).not.toBeInTheDocument()
+    expect(timelineLabels('Ville Lindholm')).toContain('10:00–13:00, Anu Hyvönen, Unresolved')
+
+    await user.click(screen.getByRole('button', { name: 'Approve 1 change' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Approve 1 change' }))
+
+    const summary = screen.getByRole('region', { name: 'Change summary' })
+    expect(summary).toHaveTextContent('Unresolved')
+    expect(summary).toHaveTextContent('No feasible replacement')
+  })
+
+  it('keeps supervisor decisions after a remount on the same storage', async () => {
+    const user = userEvent.setup()
+    const storage = memoryStorage()
+    renderApp(storage)
+    await reportScenario(user, 'Anna is sick on Thursday')
+    await user.click(within(decisionCard('Olli Saarinen')).getByRole('button', { name: 'Choose Juha Laine' }))
+
+    cleanup()
+    renderApp(storage)
+    await user.click(mainNavButton('Recovery'))
+
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Proposed: Juha Laine')
+    expect(outcomeOf('Olli Saarinen')).toHaveTextContent('Your choice')
   })
 })

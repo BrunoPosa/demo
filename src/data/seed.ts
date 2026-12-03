@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 export type DemoScenario = {
-  id: 'anna-thursday' | 'wednesday-window'
+  id: 'anna-thursday' | 'wednesday-window' | 'anna-next-thursday'
   label: string
   description: string
   absence: {
@@ -62,6 +62,12 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     label: 'Ville is sick on Wednesday',
     description: 'A window-cleaning job with no feasible replacement',
     absence: { employeeId: 'E-07', startDate: '2026-12-09', endDate: '2026-12-09', reason: 'sick_leave' },
+  },
+  {
+    id: 'anna-next-thursday',
+    label: 'Anna is sick next Thursday',
+    description: 'Kaisa can take either job but not both: choosing her twice leaves no lunch break',
+    absence: { employeeId: 'E-01', startDate: '2026-12-17', endDate: '2026-12-17', reason: 'sick_leave' },
   },
 ]
 
