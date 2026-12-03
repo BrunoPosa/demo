@@ -53,7 +53,7 @@ describe('Schedule week grid', () => {
     const storage = memoryStorage()
     renderApp(storage)
 
-    expect(dayHeaders()).toEqual(['Mon 7.12.', 'Tue 8.12.', 'Wed 9.12.', 'Thu 10.12.', 'Fri 11.12.', 'Sat 12.12.', 'Sun 13.12.'])
+    expect(dayHeaders()).toEqual(['Mon 7.12. Today', 'Tue 8.12.', 'Wed 9.12.', 'Thu 10.12.', 'Fri 11.12.', 'Sat 12.12.', 'Sun 13.12.'])
     expect(screen.getByRole('rowheader', { name: /Anna Virtanen/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Next week' }))
@@ -108,6 +108,20 @@ describe('Schedule week grid', () => {
   })
 })
 
+describe('Schedule legend', () => {
+  it('groups what needs attention apart from settled work and explains the block icons, without Recovery-only marks', () => {
+    renderApp()
+    const legend = screen.getByRole('group', { name: 'Schedule legend' })
+    const entries = (name: string) =>
+      within(within(legend).getByRole('list', { name })).getAllByRole('listitem').map((entry) => entry.textContent)
+
+    expect(entries('Needs attention')).toEqual(['Unresolved', 'Assignee absent', 'Override'])
+    expect(entries('Settled')).toEqual(['Assigned', 'Reassigned'])
+    expect(entries('Also shown')).toEqual(['Absence', 'Pets', 'Two cleaners', 'Office visit', 'Customer vs Cleaner'])
+    expect(legend).not.toHaveTextContent('Proposed')
+  })
+})
+
 describe('Needs attention', () => {
   it('stays calm and closed when nothing needs attention, and opens an empty rail on request', async () => {
     const user = userEvent.setup()
@@ -135,7 +149,7 @@ describe('Needs attention', () => {
     expect(rail).toHaveTextContent('Assigned to Anna Virtanen, who is absent (Sick leave, Thu 10 Dec).')
     await user.click(within(rail).getByRole('button', { name: 'Show in schedule' }))
 
-    expect(dayHeaders()[0]).toBe('Mon 7.12.')
+    expect(dayHeaders()[0]).toBe('Mon 7.12. Today')
     expect(screen.getByRole('button', { name: 'Hannele Rantanen, 08:30–11:30, Assignee absent' })).toHaveFocus()
   })
 

@@ -1,4 +1,5 @@
 import { useAppState } from '@/app/use-app-state'
+import { CustomerName } from '@/components/shared/customer-name'
 import { ConfirmDeleteButton } from '@/components/shared/confirm-delete-button'
 import { EmptyRecords } from '@/components/shared/empty-records'
 import { deleteCustomer, deleteCustomerImpact } from '@/domain/commands/delete'
@@ -41,7 +42,9 @@ export function CustomersView({ onDeleted, onFocusAfterDelete }: { onDeleted: (m
             const contacts = [customer.phone, customer.email].filter(Boolean)
             return (
               <tr key={customer.id} className="border-t align-top">
-                <th scope="row" className="px-4 py-3 font-semibold">{customer.name}</th>
+                <th scope="row" className="px-4 py-3 font-semibold">
+                  <CustomerName>{customer.name}</CustomerName>
+                </th>
                 <td className="px-4 py-3">
                   {contacts.length > 0
                     ? contacts.map((contact) => <span key={contact} className="block">{contact}</span>)

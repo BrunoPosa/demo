@@ -57,7 +57,8 @@ function planSummary(plan: RecoveryPlan): string {
   return `Recommendations generated: ${plan.items.length - unresolved} proposed, ${unresolved} unresolved`
 }
 
-function validateAbsenceInput(db: Database, input: ReportAbsenceInput): string | undefined {
+/** The reason reportAbsence would reject the input, or undefined when it is acceptable. */
+export function validateAbsenceInput(db: Database, input: ReportAbsenceInput): string | undefined {
   if (!db.employees.some((employee) => employee.id === input.employeeId)) return 'Choose an employee.'
   if (input.endDate < input.startDate) return 'The end date is before the start date.'
   if (
@@ -69,6 +70,21 @@ function validateAbsenceInput(db: Database, input: ReportAbsenceInput): string |
     return 'The end time must be after the start time.'
   }
   return undefined
+}
+
+export type AbsenceWindow = Pick<Absence, 'employeeId' | 'startDate' | 'startTime' | 'endDate' | 'endTime'>
+
+/** The scheduled jobs an absence takes the employee away from; also previews a report before it is saved. */
+export function appointmentsAffectedBy(db: Database, window: AbsenceWindow): Appointment[] {
+  const span = { ...window, status: 'reported' as const }
+  return db.appointments
+    .filter(
+      (appointment) =>
+        appointment.status === 'scheduled' &&
+        appointment.assignedEmployeeIds.includes(window.employeeId) &&
+        absenceOverlaps(span, appointment.date, toMinutes(appointment.start), appointmentEndMin(appointment)),
+    )
+    .sort((a, b) => compareDateTime(a, b) || a.id.localeCompare(b.id))
 }
 
 /**
@@ -94,14 +110,7 @@ export function reportAbsence(db: Database, input: ReportAbsenceInput, ctx: Comm
     createdBy: ctx.user.name,
     createdAt: ctx.now,
   }
-  const affected = db.appointments
-    .filter(
-      (appointment) =>
-        appointment.status === 'scheduled' &&
-        appointment.assignedEmployeeIds.includes(input.employeeId) &&
-        absenceOverlaps(absence, appointment.date, toMinutes(appointment.start), appointmentEndMin(appointment)),
-    )
-    .sort((a, b) => compareDateTime(a, b) || a.id.localeCompare(b.id))
+  const affected = appointmentsAffectedBy(db, absence)
 
   const withAbsence: Database = {
     ...db,
