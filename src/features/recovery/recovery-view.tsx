@@ -108,7 +108,10 @@ function DraftRecovery({ recovery, onDraftClosed }: { recovery: Recovery; onDraf
               <AlertDialogTitle>Discard this recovery draft?</AlertDialogTitle>
               <AlertDialogDescription>
                 The absence for {absentEmployeeName} ({absenceLabel}) stays saved, and its {appointmentCount} appointment
-                {appointmentCount === 1 ? '' : 's'} stay in the schedule as conflicts.
+                {appointmentCount === 1 ? '' : 's'}{' '}
+                {isEveryAppointmentUnresolved
+                  ? `${appointmentCount === 1 ? 'stays' : 'stay'} unresolved in the schedule.`
+                  : 'stay in the schedule as conflicts.'}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

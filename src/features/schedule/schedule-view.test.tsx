@@ -171,6 +171,11 @@ describe('Needs attention', () => {
     expect(appointments).toHaveLength(1)
     expect(appointments[0]).toHaveTextContent('Anu Hyvönen')
     expect(appointments[0]).toHaveTextContent('Unassigned')
+
+    await user.click(screen.getByRole('button', { name: 'Discard draft' }))
+    const confirmation = screen.getByRole('alertdialog', { name: /Discard/ })
+    expect(confirmation).toHaveTextContent('stays unresolved in the schedule')
+    expect(confirmation).not.toHaveTextContent('conflicts')
   })
 
   it('explains why Find replacement cannot start while another draft is active', async () => {
