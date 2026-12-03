@@ -6,6 +6,7 @@ import {
   formatDayMonth,
   formatFinnishDate,
   formatShortDate,
+  formatTimestamp,
   fromMinutes,
   isClockTime,
   isIsoDate,
@@ -77,5 +78,16 @@ describe('clock times', () => {
     expect(formatDuration(180)).toBe('3 h')
     expect(formatDuration(45)).toBe('45 min')
     expect(formatDuration(375)).toBe('6 h 15 min')
+  })
+})
+
+describe('timestamps', () => {
+  it('shows the stored wall-clock time without shifting it to the browser time zone', () => {
+    expect(formatTimestamp('2026-12-07T07:30:00+02:00')).toBe('Mon 7 Dec 07:30')
+    expect(formatTimestamp('2026-12-10T23:05:00-05:00')).toBe('Thu 10 Dec 23:05')
+  })
+
+  it('rejects text that is not a timestamp', () => {
+    expect(() => formatTimestamp('yesterday')).toThrow('Invalid timestamp: yesterday')
   })
 })

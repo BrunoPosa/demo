@@ -105,3 +105,16 @@ export function formatDuration(minutes: number): string {
   if (hours === 0) return `${rest} min`
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
 }
+
+const TIMESTAMP_PATTERN = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/
+
+/**
+ * "Mon 7 Dec 07:30" from an ISO timestamp. It reads the wall-clock part as
+ * written, because the demo clock is local time and the browser's time zone
+ * must not shift what the supervisor recorded.
+ */
+export function formatTimestamp(timestamp: string): string {
+  const match = TIMESTAMP_PATTERN.exec(timestamp)
+  if (!match || !isIsoDate(match[1]) || !isClockTime(match[2])) throw new Error(`Invalid timestamp: ${timestamp}`)
+  return `${formatShortDate(match[1])} ${match[2]}`
+}

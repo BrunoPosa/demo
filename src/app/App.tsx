@@ -7,6 +7,7 @@ import { attentionItems, type AttentionItem } from '@/domain/attention'
 import { startReplacement } from '@/domain/commands/recovery'
 import { AbsenceDialog } from '@/features/absence/absence-dialog'
 import { DemoScenarios } from '@/features/absence/demo-scenarios'
+import { HistoryView } from '@/features/history/history-view'
 import { RecoveryView } from '@/features/recovery/recovery-view'
 import { ATTENTION_HEADING_ID } from '@/features/schedule/attention-rail'
 import { ScheduleView } from '@/features/schedule/schedule-view'
@@ -158,6 +159,7 @@ export default function App() {
         </div>
         {activeView === 'schedule' && <ScheduleView attentionItems={items} onFindReplacement={findReplacement} />}
         {activeView === 'recovery' && <RecoveryView onReportAbsence={() => openAbsenceForm()} onDraftClosed={focusHeading} />}
+        {activeView === 'history' && <HistoryView />}
       </main>
       <AbsenceDialog
         isOpen={absenceDialog.isOpen}

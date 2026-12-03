@@ -358,7 +358,7 @@ describe('Recovery decisions', () => {
 
     const summary = screen.getByRole('region', { name: 'Change summary' })
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
-    expect(within(summary).getAllByRole('listitem').map((change) => change.textContent)).toEqual([
+    expect(within(within(summary).getByRole('list', { name: 'Changes' })).getAllByRole('listitem').map((change) => change.textContent)).toEqual([
       expect.stringMatching(/Hannele Rantanen.*Anna Virtanen → Mika Korhonen/),
       expect.stringMatching(/Olli Saarinen.*Anna Virtanen → Sofia Nieminen/),
     ])
