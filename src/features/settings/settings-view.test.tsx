@@ -61,6 +61,21 @@ describe('Settings', () => {
     })
   })
 
+  it('shows the restored values after Restore demo data, so a later save cannot write stale settings back', async () => {
+    const user = userEvent.setup()
+    const storage = await openSettings(user)
+    await replaceValue(user, /Daily working time limit/, '10')
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+
+    await user.click(screen.getByRole('button', { name: 'Restore demo data' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Restore demo data' }))
+
+    expect(screen.getByLabelText(/Daily working time limit/)).toHaveValue(9)
+    expect(screen.queryByText('Settings saved. Recommendations now use these values.')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save settings' }))
+    expect(savedSettings(storage)).toEqual(DEFAULT_SETTINGS)
+  })
+
   it('refuses weights that do not add up to 100 and keeps the saved values', async () => {
     const user = userEvent.setup()
     const storage = await openSettings(user)

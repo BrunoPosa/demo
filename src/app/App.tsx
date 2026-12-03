@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { CircleCheck, TriangleAlert, UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -82,6 +82,8 @@ export default function App() {
   const { heading, question } = VIEWS.find((entry) => entry.view === activeView) ?? VIEWS[0]
   const items = useMemo(() => attentionItems(db), [db])
   const [absenceDialog, setAbsenceDialog] = useState<AbsenceDialogState>({ isOpen: false })
+  // Bumped on restore so every view drops local state, such as form values, copied from the replaced data.
+  const [restoreCount, setRestoreCount] = useState(0)
   const [notice, setNotice] = useState<Notice | undefined>(() => {
     const text = loadNotice && LOAD_NOTICE_TEXT[loadNotice]
     return text ? { tone: 'warning', text } : undefined
@@ -139,7 +141,10 @@ export default function App() {
       <DemoScenarios onChoose={(scenario) => openAbsenceForm(scenario.absence)}>
         <RestoreDemoData
           // Focus returns to the Restore button, which stays put; the status region announces the result.
-          onRestored={() => setNotice({ tone: 'success', text: 'Demo data restored. All changes were removed.' })}
+          onRestored={() => {
+            setRestoreCount((count) => count + 1)
+            setNotice({ tone: 'success', text: 'Demo data restored. All changes were removed.' })
+          }}
         />
       </DemoScenarios>
       <header className="border-b bg-background">
@@ -172,12 +177,14 @@ export default function App() {
         <div role="status">
           {notice && <p className={cn('mt-4 rounded-md border px-3 py-2', NOTICE_CLASS[notice.tone])}>{notice.text}</p>}
         </div>
-        {activeView === 'schedule' && <ScheduleView attentionItems={items} onFindReplacement={findReplacement} />}
-        {activeView === 'recovery' && <RecoveryView onReportAbsence={() => openAbsenceForm()} onDraftClosed={focusHeading} />}
-        {activeView === 'history' && <HistoryView />}
-        {activeView === 'employees' && <EmployeesView onDeleted={(text) => setNotice({ tone: 'success', text })} onFocusAfterDelete={focusHeading} />}
-        {activeView === 'customers' && <CustomersView onDeleted={(text) => setNotice({ tone: 'success', text })} onFocusAfterDelete={focusHeading} />}
-        {activeView === 'settings' && <SettingsView />}
+        <Fragment key={restoreCount}>
+          {activeView === 'schedule' && <ScheduleView attentionItems={items} onFindReplacement={findReplacement} />}
+          {activeView === 'recovery' && <RecoveryView onReportAbsence={() => openAbsenceForm()} onDraftClosed={focusHeading} />}
+          {activeView === 'history' && <HistoryView />}
+          {activeView === 'employees' && <EmployeesView onDeleted={(text) => setNotice({ tone: 'success', text })} onFocusAfterDelete={focusHeading} />}
+          {activeView === 'customers' && <CustomersView onDeleted={(text) => setNotice({ tone: 'success', text })} onFocusAfterDelete={focusHeading} />}
+          {activeView === 'settings' && <SettingsView />}
+        </Fragment>
       </main>
       <footer className="border-t">
         <p className="mx-auto w-full max-w-screen-2xl px-4 py-3 text-sm text-muted-foreground sm:px-6">
