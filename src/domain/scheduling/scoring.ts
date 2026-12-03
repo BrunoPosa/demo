@@ -97,7 +97,7 @@ export function scoreCandidate(
   const home = employee.homeArea
   const previousLocation = previous?.location ?? home
   const nextLocation = next?.location ?? home
-  // With no other stops the employee would otherwise stay home, so there is no prev→next trip to save.
+  // With no other stops the employee would otherwise stay home, so there is no trip between neighbouring stops to save.
   const replacedTripMin = before.stops.length === 0 ? 0 : travelMinutes(previousLocation, nextLocation)
   const additionalTravelMin =
     travelMinutes(previousLocation, inserted.location) + travelMinutes(inserted.location, nextLocation) - replacedTripMin

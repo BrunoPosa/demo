@@ -58,7 +58,7 @@ const VIEWS: ReadonlyArray<ViewEntry> = [
     nav: 'main',
     label: 'History',
     heading: 'Change History',
-    question: 'What happened during previous recovery operations?',
+    question: 'What changed in earlier recoveries?',
   },
   { view: 'employees', nav: 'records', label: 'Employees', heading: 'Employees', question: 'Who is on the team?' },
   { view: 'customers', nav: 'records', label: 'Customers', heading: 'Customers', question: 'Whose homes and offices do we clean?' },

@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { DEMO_SCENARIOS, type DemoScenario } from '@/data/seed'
 
-/** Deliberately black so presenters can tell the demo shortcut apart from the product UI. */
+/** Black so presenters can tell the demo shortcut apart from the product UI. */
 export function DemoScenarios({ onChoose, children }: { onChoose: (scenario: DemoScenario) => void; children?: ReactNode }) {
   const labelId = useId()
   return (

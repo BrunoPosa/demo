@@ -35,7 +35,7 @@ function settingsError(settings: Settings): string | undefined {
   return undefined
 }
 
-/** Scores are weighted percentages, so the weights must total 100 for a score to stay on its 0–100 scale. */
+/** Weights must total 100 to keep scores on their 0–100 scale. */
 export function updateSettings(db: Database, input: { settings: Settings }): CommandResult {
   const error = settingsError(input.settings)
   return error ? { ok: false, error } : { ok: true, db: { ...db, settings: input.settings } }

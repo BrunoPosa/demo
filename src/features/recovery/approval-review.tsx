@@ -111,7 +111,7 @@ export function ApprovalReview({ recovery, plan, onApproved }: ApprovalReviewPro
       </p>
       {overrides.length > 0 && (
         <p className="rounded-md border border-amber-600 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-          Manual overrides are approved with their broken rules on record and stay marked as conflicts in the schedule.
+          Approved overrides keep their broken rules on record and stay marked as conflicts in the schedule.
         </p>
       )}
       {unfitChoices.length > 0 && (

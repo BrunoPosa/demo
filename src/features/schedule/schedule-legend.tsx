@@ -20,7 +20,7 @@ export function ScheduleLegend() {
         <LegendEntry key={state} swatchClassName={STATE_PRESENTATION[state].className} label={STATE_PRESENTATION[state].label} />
       ))}
       <LegendEntry swatchClassName={cn('border-zinc-300', ABSENCE_SHADING_CLASS)} label="Absence" />
-      <LegendEntry swatchClassName={STATE_PRESENTATION.proposed.className} label="Proposed (dashed) — shown in Recovery" />
+      <LegendEntry swatchClassName={STATE_PRESENTATION.proposed.className} label="Proposed (dashed, Recovery only)" />
     </ul>
   )
 }

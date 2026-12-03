@@ -150,7 +150,7 @@ export function replacementLink(db: Database, appointment: Appointment): Replace
   if (state === 'unresolved') {
     const latest = db.scheduleChanges.findLast((change) => change.appointmentId === appointment.id && change.status === 'approved')
     const recovery = db.recoveries.find((candidate) => candidate.id === latest?.recoveryId)
-    // Only a change that itself left the job short links back; a job emptied later (e.g. by a deletion) has no absence behind it.
+    // Only a change that left the job short links back. A job emptied later, by a deletion for example, has no absence behind it.
     if (!latest || latest.newEmployeeIds.length >= appointment.requiredStaff || !recovery) return undefined
     return { absenceId: recovery.absenceId, parentRecoveryId: recovery.id }
   }
