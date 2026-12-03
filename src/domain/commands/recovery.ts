@@ -57,7 +57,8 @@ function planSummary(plan: RecoveryPlan): string {
   return `Recommendations generated: ${plan.items.length - unresolved} proposed, ${unresolved} unresolved`
 }
 
-function validateAbsenceInput(db: Database, input: ReportAbsenceInput): string | undefined {
+/** The reason reportAbsence would reject the input, or undefined when it is acceptable. */
+export function validateAbsenceInput(db: Database, input: ReportAbsenceInput): string | undefined {
   if (!db.employees.some((employee) => employee.id === input.employeeId)) return 'Choose an employee.'
   if (input.endDate < input.startDate) return 'The end date is before the start date.'
   if (

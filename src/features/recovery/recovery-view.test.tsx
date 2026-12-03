@@ -130,6 +130,24 @@ describe('Absence form', () => {
     expect(within(dialog).getByRole('region', { name: /No appointments affected/ })).toBeInTheDocument()
   })
 
+  it('hides the preview while specific hours are incomplete or out of order', async () => {
+    const user = userEvent.setup()
+    renderApp()
+
+    const dialog = await chooseScenario(user, 'Anna is sick on Thursday')
+    await user.click(within(dialog).getByLabelText('Specific hours'))
+    expect(within(dialog).queryByRole('region', { name: /Affects|No appointments/ })).not.toBeInTheDocument()
+
+    await setValue(user, within(dialog).getByLabelText('Start time'), '12:00')
+    expect(within(dialog).queryByRole('region', { name: /Affects|No appointments/ })).not.toBeInTheDocument()
+
+    await setValue(user, within(dialog).getByLabelText('End time'), '11:00')
+    expect(within(dialog).queryByRole('region', { name: /Affects|No appointments/ })).not.toBeInTheDocument()
+
+    await setValue(user, within(dialog).getByLabelText('End time'), '17:00')
+    expect(within(dialog).getByRole('region', { name: /Affects 1 appointment$/ })).toHaveTextContent('Olli Saarinen')
+  })
+
   it('reports an absence from an employee’s schedule row with the employee filled in', async () => {
     const user = userEvent.setup()
     renderApp()

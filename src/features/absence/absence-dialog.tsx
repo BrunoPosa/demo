@@ -12,8 +12,8 @@ import {
 } from '@/components/ui/dialog'
 import { SEEDED_WEEK_STARTS } from '@/data/seed'
 import { CustomerName } from '@/components/shared/customer-name'
-import { activeDraft, appointmentsAffectedBy, reportAbsence, type AbsenceWindow } from '@/domain/commands/recovery'
-import { addDays, formatShortDate, isClockTime, isIsoDate } from '@/domain/date-time'
+import { activeDraft, appointmentsAffectedBy, reportAbsence, validateAbsenceInput } from '@/domain/commands/recovery'
+import { addDays, formatShortDate } from '@/domain/date-time'
 import { appointmentContext } from '@/domain/lookups'
 import { ABSENCE_REASON_LABEL, employeeName } from '@/domain/model'
 import { initialAbsenceFormValues, toReportAbsenceInput, type AbsenceFormValues, type AbsencePrefill } from './absence-form-values'
@@ -256,27 +256,16 @@ function AbsenceForm({ prefill, onReported }: Pick<AbsenceDialogProps, 'prefill'
   )
 }
 
-/** The window the form describes so far, or undefined while it is still incomplete. */
-function previewWindow(values: AbsenceFormValues): AbsenceWindow | undefined {
-  const { employeeId, startDate, endDate, startTime, endTime } = values
-  if (employeeId === '' || !isIsoDate(startDate) || !isIsoDate(endDate) || endDate < startDate) return undefined
-  if (!values.hasSpecificHours) return { employeeId, startDate, endDate }
-  return {
-    employeeId,
-    startDate,
-    endDate,
-    ...(isClockTime(startTime) ? { startTime } : {}),
-    ...(isClockTime(endTime) ? { endTime } : {}),
-  }
-}
-
-/** Shows what saving will touch, so a wrong date or employee is caught before a recovery opens. */
+/**
+ * Shows what saving will touch, so a wrong date or employee is caught before a recovery opens.
+ * Only input that saving would accept is previewed; a half-typed time must not read as midnight.
+ */
 function ImpactPreview({ values }: { values: AbsenceFormValues }) {
   const { db } = useAppState()
   const headingId = useId()
-  const absenceWindow = previewWindow(values)
-  if (!absenceWindow) return null
-  const affected = appointmentsAffectedBy(db, absenceWindow)
+  const parsed = toReportAbsenceInput(values)
+  if (!parsed.ok || validateAbsenceInput(db, parsed.input)) return null
+  const affected = appointmentsAffectedBy(db, parsed.input)
   const heading =
     affected.length === 0
       ? 'No appointments affected'
