@@ -1,28 +1,82 @@
 # Vuoro — Absence Recovery
 
-A browser-only demo for recovering a cleaning schedule when a cleaner is absent. Built with Vite, React, TypeScript, Tailwind CSS and shadcn/ui. There is no backend.
+Selaimessa toimiva minidemo siivousyrityksen työnjohtoon: mitä tehdään, kun siivooja ilmoittaa poissaolosta ja hänen päivänsä käynnit pitää jakaa uudelleen.
 
-Product requirements live in `brief.md`, architecture in `TECHNICAL_SPEC.md` and the delivery plan in `IMPLEMENTATION_PLAN.md`.
+**Demo:** https://vuoro-absence-recovery.vercel.app (ei kirjautumista)
 
-## Setup
+## Ratkaistu ongelma
 
-Requires Node.js 22.22+ or 24.15+ (developed on 24.18).
+Kun siivooja sairastuu, työnjohtajan pitää nopeasti selvittää, mitkä asiakaskäynnit jäävät ilman tekijää ja kuka voi ottaa ne vastaan. Sopivan tekijän pitää olla vapaana ja ehtiä paikalle edellisen keikan jälkeen. Hänellä pitää olla oikea osaaminen, eikä hän saa olla allerginen asiakkaan lemmikille. Myös työaikarajojen pitää pysyä kunnossa. Asiakkaan toiveet ja aiempi tuttuus kohteeseen ovat plussaa. Tämä tehdään usein muistin ja puhelimen varassa.
+
+Vuoro tekee tästä yhden selkeän työnkulun:
+
+1. **Viikkoaikataulu.** Työntekijät riveinä, käynnit lohkoina. Ongelmakohdat näkyvät heti.
+2. **Poissaolon kirjaus.** Lomake näyttää jo ennen tallennusta, mitkä käynnit poissaolo koskee.
+3. **Korvaussuunnitelma.** Jokaiselle käynnille ehdotetaan tekijää. Ehdokkaat on järjestetty, ja jokaisen kohdalla kerrotaan perustelut. Hylätyt ehdokkaat näytetään syineen ("tavoitettavissa vain klo 13 asti", "allerginen: koira").
+4. **Hyväksyntä.** Työnjohtaja voi vaihtaa ehdokkaan tai jättää käynnin ratkaisematta. Sen jälkeen hän hyväksyy kaikki muutokset kerralla. Mikään käynti ei muutu ilman hyväksyntää.
+5. **Muutoshistoria ja ilmoitukset.** Hyväksytyt muutokset tallentuvat historiaan. Työntekijöille ja asiakkaille lähtevät ilmoitukset on simuloitu.
+
+**Poikkeustilanne:** joskus kelvollista korvaajaa ei ole. Silloin käynti jää punaisena **Unresolved**-tilaan (ratkaisematta) ja näkyy **Needs attention** -listassa. Näkymä kertoo selkokielellä, miksi kukaan ei käy.
+
+## Kokeile näin
+
+Yläpalkin musta **Demo scenarios** -valikko täyttää poissaololomakkeen valmiiksi kahdelle tilanteelle:
+
+- **Annan torstain poissaolo.** Kaksi käyntiä jakautuu kahdelle eri tekijälle. Mika on asiakkaan toivoma sijainen. Sofia on käynyt kohteessa kerran aiemmin. Laura ei kelpaa, koska hänen saatavuutensa ei riitä. Yksi siivooja ei kelpaa lemmikkiallergian vuoksi.
+- **Keskiviikon ikkunanpesu.** Sopivaa korvaajaa ei löydy, joten käynti jää ratkaisematta.
+
+Tiedot tallentuvat selaimen `localStorage`en. **Restore demo data** -painike palauttaa alkuperäiset esimerkkitiedot. Kaikki henkilöt, asiakkaat ja osoitteet ovat kuvitteellisia.
+
+## Tärkeimmät valinnat
+
+- **Vain selain, ei taustapalvelua.** Demo on helppo kokeilla eikä sisällä oikeita järjestelmäyhteyksiä tai henkilötietoja. Tekniikkana Vite, React 19, TypeScript (strict), Tailwind CSS ja shadcn/ui.
+- **Puhdas, deterministinen aikataulumoottori** (`src/domain`). Se ei riipu Reactista, DOMista eikä tallennuksesta, joten se on helppo testata.
+- **Ensin ehdottomat rajoitteet, sitten pisteytys.** Ehdokas, joka ei täytä rajoitteita (saatavuus, päällekkäisyys, matka-aika, tauot, osaaminen, allergiat, työaikarajat), karsitaan ennen pisteytystä. Korkea pistemäärä ei tee mahdottomasta ehdokkaasta kelvollista. Pisteytyksessä painavat asiakkaan toive, tuttuus ja lisämatka.
+- **Koko suunnitelma tarkistetaan yhdessä.** Jos sama ihminen saisi kaksi päällekkäistä käyntiä, sitä ei hyväksytä. Olemassa olevia käyntejä ei koskaan siirretä korvaajan tieltä.
+- **Tallennetaan faktat, johdetaan loput.** Kymmenen erillistä, ID:llä linkitettyä kokoelmaa yhdessä versioidussa dokumentissa. Tilat, matkat, pisteet ja työaikasummat lasketaan aina uudelleen. Hyväksyntä tekee yhden yhtenäisen tallennuksen.
+- **Yksi totuus käynnin tilasta.** Aikataulu, laskurit ja **Needs attention** -lista käyttävät samaa tilafunktiota, joten ne eivät voi olla keskenään ristiriidassa.
+
+## Testaus
+
+- **Yksikkö- ja komponenttitestit** (Vitest + React Testing Library): 208 testiä. Ne kattavat rajoitteet, matka- ja taukorajat, työaikasäännöt, pisteytyksen, yhdistetyn suunnittelijan, hyväksyntäkomennot, tallennuksen ja keskeiset näkymät.
+- **End-to-end-testit** (Playwright, Chromium): koko polku aikataulusta poissaoloon, suunnitelmaan, hyväksyntään ja historiaan sekä tallennuksen säilyminen sivun uudelleenlatauksessa.
+- `npm run verify` ajaa kaikki testit, tyyppitarkistuksen, lintterin (oxlint) ja tuotantobuildin.
+
+## Käynnistys
+
+Vaatii Node.js 22.22+ tai 24.15+.
 
 ```sh
 npm ci
-npx playwright install chromium   # one time, for the browser tests
+npm run dev                       # kehityspalvelin
 ```
 
-## Scripts
+Testit:
 
-| Command | What it does |
+```sh
+npx playwright install chromium   # kerran, selaintestejä varten
+npm run tests                     # yksikkö- ja E2E-testit
+npm run verify                    # testit, tyypit, lint ja build
+```
+
+| Komento | Tekee |
 | --- | --- |
-| `npm run dev` | Start the Vite dev server |
-| `npm run test:unit` | Run Vitest unit and React Testing Library tests |
-| `npm run test:e2e` | Run Playwright tests in Chromium (starts Vite on port 5180) |
-| `npm run tests` | Run both suites in order and exit non-zero if either fails |
-| `npm run typecheck` | Type-check the app, configs and tests with `tsc -b` |
-| `npm run lint` | Run oxlint (warnings fail) |
-| `npm run build` | Type-check and build to `dist/` |
-| `npm run verify` | `tests`, `typecheck`, `lint` and `build` in sequence |
-| `npm run preview` | Serve the production build locally |
+| `npm run dev` | Käynnistää Vite-kehityspalvelimen |
+| `npm run test:unit` | Vitest-yksikkö- ja komponenttitestit |
+| `npm run test:e2e` | Playwright-testit Chromiumissa |
+| `npm run tests` | Molemmat testisarjat peräkkäin |
+| `npm run typecheck` | TypeScript-tarkistus |
+| `npm run lint` | oxlint (varoitukset kaatavat) |
+| `npm run build` | Tuotantobuild hakemistoon `dist/` |
+| `npm run verify` | Kaikki yllä olevat järjestyksessä |
+
+## Keskeneräistä ja rajaukset
+
+- Käyttöliittymä on englanniksi.
+- Matka-ajat ovat yksinkertaistettu malli (kolme aluetta, kiinteät matka-ajat 15–45 min), eivät oikeaa reititystä.
+- Työaikarajat ovat demon oletuksia eivätkä työlainsäädännön tarkistus.
+- Ilmoitukset on vain simuloitu. Mitään ei lähetetä.
+- Ei kirjautumista, rooleja eikä monen käyttäjän tukea. Tiedot ovat yhden selaimen `localStorage`ssa.
+- Käyttöliittymä on suunniteltu ensisijaisesti työpöytäselaimelle.
+
+Tarkemmat vaatimukset ovat tiedostossa `brief.md`, arkkitehtuuri tiedostossa `TECHNICAL_SPEC.md` ja toteutussuunnitelma tiedostossa `IMPLEMENTATION_PLAN.md`.
