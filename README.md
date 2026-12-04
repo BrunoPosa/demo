@@ -27,10 +27,10 @@ Yläpalkin musta **Demo scenarios** -valikko täyttää poissaololomakkeen valmi
 
 Tiedot tallentuvat selaimen `localStorage`en. **Restore demo data** -painike palauttaa alkuperäiset esimerkkitiedot. Kaikki henkilöt, asiakkaat ja osoitteet ovat kuvitteellisia.
 
-## Tärkeimmät valinnat
+## Keskeiset valinnat
 
 - **Ratkaistava ongelma.** Valitsin poissaolon hoitamisen, koska se on työnjohdon yleisin ja kiireisin poikkeustilanne. Sairastuminen tulee yllättäen, käynnit ovat jo sovittuja, ja korvaaja pitää löytää nopeasti rikkomatta muiden aikataulua. Ongelma on rajattu mutta todellinen, ja siinä on luonnostaan sekä normaali työnkulku että poikkeus: joskus kukaan ei käy.
-- **Tietorakenne päätettiin ensin, ja se on tärkein valinta.** Suunnittelin itse, mitä olioita järjestelmässä on ja miten ne liittyvät toisiinsa. Kymmenen erillistä kokoelmaa linkittyy toisiinsa ID:llä: asiakas (Customer), kohde (Property), työntekijä (Employee), toistuva sopimus (RecurringAgreement), käynti (Appointment), työaikamerkintä (WorkTimeEntry), poissaolo (Absence), korvauskierros (Recovery), aikataulumuutos (ScheduleChange) ja ilmoitus (Notification). Kaikki ovat yhdessä versioidussa dokumentissa. Tallennetaan vain faktat. Käynnin tila, loppuaika, matkat, tauot, ehdokkaiden pisteet ja työaikasummat johdetaan niistä aina uudelleen, joten tallennettu tieto ei voi olla ristiriidassa itsensä kanssa. Hyväksytyt muutokset säilyttävät muuttumattoman kuvan ennen- ja jälkeen-tilasta, ja hyväksyntä tekee yhden yhtenäisen tallennuksen. Muu toteutus rakentuu tämän päälle.
+- **Tietorakenne päätettiin ensin.** Suunnittelin itse, mitä olioita järjestelmässä on ja miten ne liittyvät toisiinsa. Kymmenen erillistä kokoelmaa linkittyy toisiinsa ID:llä: asiakas (Customer), kohde (Property), työntekijä (Employee), toistuva sopimus (RecurringAgreement), käynti (Appointment), työaikamerkintä (WorkTimeEntry), poissaolo (Absence), korvauskierros (Recovery), aikataulumuutos (ScheduleChange) ja ilmoitus (Notification). Kaikki ovat yhdessä versioidussa dokumentissa. Tallennetaan vain faktat. Käynnin tila, loppuaika, matkat, tauot, ehdokkaiden pisteet ja työaikasummat johdetaan niistä aina uudelleen, joten tallennettu tieto ei voi olla ristiriidassa itsensä kanssa. Hyväksytyt muutokset säilyttävät muuttumattoman kuvan ennen- ja jälkeen-tilasta, ja hyväksyntä tekee yhden yhtenäisen tallennuksen.
 - **Moniagenttinen työtapa aikataulun vuoksi.** Pystyin käyttämään projektiin noin 11 tuntia. Siksi jaoin toteutuksen useille rinnakkain työskenteleville tekoälyagenteille. Itse tein tuotepäätökset, tietomallin ja vaiheistuksen, ja tarkistin agenttien tuotokset testejä vasten. Kirjoitetut vaatimukset (`brief.md`, `TECHNICAL_SPEC.md`, `IMPLEMENTATION_PLAN.md`) ja kattavat testit pitivät agenttien työn linjassa.
 - **Vain selain, ei taustapalvelua.** Demo on helppo kokeilla eikä sisällä oikeita järjestelmäyhteyksiä tai henkilötietoja. Tekniikkana Vite, React 19, TypeScript (strict), Tailwind CSS ja shadcn/ui.
 - **Puhdas, deterministinen aikataulumoottori** (`src/domain`). Se ei riipu Reactista, DOMista eikä tallennuksesta, joten se on helppo testata.
@@ -44,22 +44,51 @@ Tiedot tallentuvat selaimen `localStorage`en. **Restore demo data** -painike pal
 - **End-to-end-testit** (Playwright, Chromium): koko polku aikataulusta poissaoloon, suunnitelmaan, hyväksyntään ja historiaan sekä tallennuksen säilyminen sivun uudelleenlatauksessa.
 - `npm run verify` ajaa kaikki testit, tyyppitarkistuksen, lintterin (oxlint) ja tuotantobuildin.
 
-## Käynnistys
+## Käynnistys paikallisesti
 
-Vaatii Node.js 22.22+ tai 24.15+.
+### Vaatimukset
+
+- [Node.js](https://nodejs.org/) 22.22+ tai 24.15+ (npm tulee mukana). Tarkista versio: `node --version`.
+- [Git](https://git-scm.com/).
+
+Taustapalvelua, tietokantaa, API-avaimia tai `.env`-tiedostoa ei tarvita.
+
+### 1. Kloonaa ja asenna
 
 ```sh
+git clone https://github.com/BrunoPosa/demo.git vuoro
+cd vuoro
 npm ci
-npm run dev                       # kehityspalvelin
 ```
 
-Testit:
+`npm ci` asentaa täsmälleen `package-lock.json`in mukaiset versiot.
+
+### 2. Käynnistä sovellus
 
 ```sh
-npx playwright install chromium   # kerran, selaintestejä varten
-npm run tests                     # yksikkö- ja E2E-testit
-npm run verify                    # testit, tyypit, lint ja build
+npm run dev
 ```
+
+Avaa terminaaliin tulostuva osoite, oletuksena http://localhost:5173. Sovellus käynnistyy valmiilla esimerkkitiedoilla.
+
+### 3. Aja testit (valinnainen)
+
+Playwright tarvitsee Chromiumin. Asenna se kerran:
+
+```sh
+npx playwright install chromium
+```
+
+Linuxilla lisää tarvittaessa järjestelmäkirjastot: `npx playwright install --with-deps chromium`.
+
+```sh
+npm run tests     # yksikkö- ja E2E-testit
+npm run verify    # testit, tyypit, lint ja tuotantobuild
+```
+
+E2E-testit käynnistävät oman kehityspalvelimen porttiin 5180, joten `npm run dev` voi olla samalla käynnissä.
+
+### Komennot
 
 | Komento | Tekee |
 | --- | --- |
