@@ -110,4 +110,27 @@ E2E-testit käynnistävät oman kehityspalvelimen porttiin 5180, joten `npm run 
 - Ei kirjautumista, rooleja eikä monen käyttäjän tukea. Tiedot ovat yhden selaimen `localStorage`ssa.
 - Käyttöliittymä on suunniteltu ensisijaisesti työpöytäselaimelle.
 
+## Mitä tekisin seuraavaksi
+
+Nämä jäivät aikarajan vuoksi tekemättä.
+
+### Tiivistys ja parityö, kun korvaajaa ei löydy
+
+Nyt käynti jää ratkaisematta, jos kenenkään päivässä ei ole sille vapaata aukkoa. Moottori ei siirrä olemassa olevia käyntejä. Se on tämän demon tietoinen rajaus. Seuraavaksi rakentaisin ominaisuuden, joka ehdottaa tällaiseen tilanteeseen mahdollisimman pientä uudelleenjärjestelyä:
+
+1. **Tiivistys.** Ohjelma siirtää ympäröivien käyntien aikoja asiakkaan sallimissa rajoissa niin, että pienistä vapaista hetkistä muodostuu yksi yhtenäinen aukko.
+2. **Parityö.** Ohjelma ehdottaa, ketkä työntekijät voisivat tehdä viereisiä käyntejä pareittain. Kaksi siivoojaa saa käynnin valmiiksi nopeammin, ja molempien päivään vapautuu aikaa.
+3. **Ratkaisemattoman käynnin sijoitus.** Vapautunut aika käytetään ratkaisemattomaan käyntiin, tarvittaessa sekin parityönä. Parina tehty käynti valmistuu nopeammin, joten sen voi aloittaa alkuperäistä myöhemmin tai saada valmiiksi aiemmin. Silloin se mahtuu pienempään aukkoon.
+
+Vaihtoehdot järjestettäisiin sen mukaan, kuinka vähän ne muuttavat: montako käyntiä siirtyy, montako asiakasta saa muutosilmoituksen ja kuinka paljon ajat poikkeavat sovitusta. Ehdottomat rajoitteet pätisivät edelleen, ja jokainen siirto näkyisi suunnitelmassa ennen ja jälkeen. Mikään ei muuttuisi ilman työnjohtajan hyväksyntää, kuten nykyisessäkään työnkulussa. Tietomalliin tarvittaisiin lisäksi asiakkaan sallima aikaikkuna ja arvio siitä, kuinka paljon parityö lyhentää kunkin käynnin kestoa.
+
+### Arkkitehtuurikatselmuksen havainnot
+
+Ajoin lopuksi automaattisen arkkitehtuurikatselmuksen koko historiasta (62 committia). Sen mukaan yksikään yhdeksästä korjauscommitista ei osunut aikataulumoottoriin (rajoitteet, työaika, pisteytys, suunnittelija). Korjaukset osuivat moottorin yläpuolelle, kohtiin, joissa sama sääntö on kopioitu useaan paikkaan. Katselmus ehdotti näitä parannuksia:
+
+- **Käynnin historialle yksi lukumalli.** Käynnin tila, sen rivi aikataulussa ja se, voiko käynnille vielä tehdä jotain, luetaan aikataulumuutoksista kuudessa paikassa, kussakin omalla tavallaan. Yksi moduuli voisi vastata näihin kaikkiin. Viisi yhdeksästä korjauksesta olisi osunut siihen. Katselmuksen mukaan tästä seuraa myös näkyvä virhe: jo tehty käynti poissaolon ajalla näkyy aikataulussa tilassa "Assignee absent", mutta Needs attention -listalla ei.
+- **Korvaussuunnitelman tarkastelu domainiin.** Sääntö "ehdokas, jolla on rikkeitä, ei kelpaa" on kopioitu kuuteen paikkaan ja laskurit viiteen, enimmäkseen käyttöliittymään. Yksi kysely voisi palauttaa rivit, summat ja hyväksynnän esteet. Sekä näkymät että hyväksyntäkomento käyttäisivät sitä.
+- **Poissaolon esikatselu yhtenä kyselynä.** Silloin lomakkeen esikatselu ja varsinainen kirjauskomento eivät voi erota toisistaan.
+- **Selkeämpi raja sovellustilan ja domainin välille.** Esimerkkitietojen palautus olisi tavallinen komento, ja demon päivämäärä ja yhteystiedot tulisivat domainiin kontekstin kautta. Nyt domain lukee ne suoraan seed-datasta.
+
 Tarkemmat vaatimukset ovat tiedostossa `brief.md`, arkkitehtuuri tiedostossa `TECHNICAL_SPEC.md` ja toteutussuunnitelma tiedostossa `IMPLEMENTATION_PLAN.md`.
